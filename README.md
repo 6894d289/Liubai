@@ -5,9 +5,15 @@
 <h1 align="center">留白 · Liubai</h1>
 
 <p align="center"><strong>给独处时学习和工作的人，在合适的时候多问一句，在思考的时候留一点安静，为生活留白。</strong></p>
-<p align="center">Windows 桌面专注助手 · v0.4.0 · 本地运行 · 可选 MiniCPM 复核</p>
 <p align="center">
-  <a href="#一分钟体验">一分钟体验</a> ·
+  <strong>🚧 项目持续开发完善中</strong><br>
+  目前可试用 Windows 桌面原型。<br>
+  后续计划接入松果 CAM，结合 MiniCPM 的多模态理解能力、个性化记忆和桌边交互，<br>
+  让留白逐步成为越用越懂得何时提醒、何时安静的主动个人 AI 助手。
+</p>
+<p align="center">
+  <strong><a href="https://6894d289.github.io/Liubai/">▶ 在线交互体验（模拟）</a></strong> ·
+  <a href="#一分钟体验">本地体验</a> ·
   <a href="docs/guide.md">安装与使用</a> ·
   <a href="#软件架构">软件架构</a> ·
   <a href="docs/experiments.md">实验与原始记录</a> ·
@@ -42,6 +48,10 @@
 </details>
 
 ## 一分钟体验
+
+**在浏览器里试一试**　[打开在线演示](https://6894d289.github.io/Liubai/)，点「快进到期」，再选「再给我两分钟」或「已放下手机」。约 30 秒即可走完引导，也可以跳过引导，自由探索思考保护和进度接续。网页使用预设画面和事件，不访问摄像头或麦克风，不调用模型。刷新后重置。
+
+**在电脑上运行 Windows 原型**　v0.4.0 支持本地运行，可选 MiniCPM 文字复核。
 
 准备 Windows x64、Python 3.12（含 `py` 启动器）和默认浏览器。在 PowerShell 中执行以下命令。也可以从 GitHub 下载 ZIP，解压后在项目根目录执行最后一行。
 
