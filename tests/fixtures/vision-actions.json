@@ -1,0 +1,73 @@
+{
+  "actions/IIW0F.mp4": {
+    "group": "interacting",
+    "sha256": "2ea7575dc6474835fa0cda8fb1f74d80fddb3f169b2b08ed9c02bd0dc35dbfff"
+  },
+  "actions/LPKPO.mp4": {
+    "group": "interacting",
+    "sha256": "07e612394555b79ebee54598d50d4606179a2ce45ecd33394152683a1e9813d3"
+  },
+  "actions/1HYO4.mp4": {
+    "group": "interacting",
+    "sha256": "be992a76191d6a01603b9a90cf5b153b2cfbacf8a18a4a357d26acebab13129b"
+  },
+  "actions/LIQS5.mp4": {
+    "group": "interacting",
+    "sha256": "950e2e72db8e70252a59f4164e91baba5f1b3419ef8d7cf3324aa78ba52e34e8"
+  },
+  "actions/P12LH.mp4": {
+    "group": "interacting",
+    "sha256": "83c9dd0947a50d3c8c953c729ad0a16dcced3833736a248087a7a9f81939c328"
+  },
+  "actions/QSVXJ.mp4": {
+    "group": "interacting",
+    "sha256": "67ab426e986c75fa9c95a5a4185d12cee8c9ab47f5d3846789a549092ac53351"
+  },
+  "actions/N2DZN.mp4": {
+    "group": "holding",
+    "sha256": "a25ae68327dea3b7ac65156c0d86d0fe7704c275cd205ac3f515db714192becd"
+  },
+  "actions/U8M2P.mp4": {
+    "group": "holding",
+    "sha256": "2008420b37c3a1245a50cb68262254081f61e2e6e666a0f5129d9618baf2a2d0"
+  },
+  "actions/YONR1.mp4": {
+    "group": "holding",
+    "sha256": "7c5de0dd31ba6e107f92e770d7fce84bcc0216a798b6b2d90d16b9a276b38f2b"
+  },
+  "actions/3T785.mp4": {
+    "group": "holding",
+    "sha256": "eab4422a6e779d06b9e40288454b6b8f3223d1b65b08ff88a6018399a2940442"
+  },
+  "actions/P3CLM.mp4": {
+    "group": "book",
+    "sha256": "b77ae8b00d60e344a8cd268528d0a2248e24abcf64146175684189fad526ffb7"
+  },
+  "actions/FMZOY.mp4": {
+    "group": "book",
+    "sha256": "cb6106a2732272324bf31cdff0f4fc2e7564a3d6f3aa7d81ec81ac2d69b5173f"
+  },
+  "actions/1AA3I.mp4": {
+    "group": "book",
+    "sha256": "2d1f6f3e94ba7b691c6b4cfd44ce419a28ec83d6e5b150de23e4dfd1f23d263a"
+  },
+  "actions/NHH8N.mp4": {
+    "group": "book",
+    "sha256": "dabf0e5e38f1d5349795328a197814184d5d535453844941be8953932781368a"
+  },
+  "puc-demo.mp4": {
+    "group": "puc",
+    "source": "https://github.com/user-attachments/assets/56cb5147-78e7-4a9e-85ac-59db79b442c3",
+    "sha256": "d6fcb0daa4e7f1b56307b1539615842490a9b232f028a547c5d0e91c9c9abc77"
+  },
+  "focus-plant.mp4": {
+    "group": "focus-plant",
+    "source": "https://github.com/user-attachments/assets/b05fb7a1-77f2-4444-9368-79c15462eac7",
+    "sha256": "772ee4bb32215ccc5eea0704a84ff1d5564956b6332ba9c060c9c28137a37434"
+  },
+  "right_hands.jpg": {
+    "group": "hands",
+    "source": "https://storage.googleapis.com/mediapipe-assets/right_hands.jpg",
+    "sha256": "4b5134daa4cb60465535239535f9f74c2842aba3aa5fd30bf04ef5678f93d87f"
+  }
+}

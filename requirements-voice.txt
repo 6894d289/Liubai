@@ -1,0 +1,26 @@
+# Optional Chinese push-to-talk. CPython 3.12 / Windows x64.
+# Local install: pip install --no-index --find-links work/deps --find-links work/deps/voice-wheels -r requirements-voice.txt
+# SenseVoice: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2
+# Archive SHA256: 7d1efa2138a65b0b488df37f8b89e3d91a60676e416f515b952358d83dfd347e
+# Place these two files in work/deps/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/
+# model.int8.onnx SHA256: c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51
+# tokens.txt SHA256: f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc
+sherpa-onnx==2.0.4 --hash=sha256:ede4c032ce527c953138c226e91228ed987c790987b7ac8c11b37da37ef66779
+sherpa-onnx-core==2.0.4 --hash=sha256:c4ae7a06bedc35b52f1278c2dbddd5d33758ae0573a11357bcf87577c8502574
+# Vosk: work/deps/vosk-model-small-cn-0.22.zip
+# SHA256: 3af8b0e7e0f835ae9d414ce5df580237a3cfb08d586c9fbbb0f7ff29ad5b14ba
+sounddevice==0.5.6 --hash=sha256:7f4162f514f007b0bf25a3ccfed3f1705bc2ec311888a90232729eec4f57a4f4
+cffi==2.1.1 --hash=sha256:f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a
+pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+vosk==0.3.45 --hash=sha256:6994ddc68556c7e5730c3b6f6bad13320e3519b13ce3ed2aa25a86724e7c10ac
+requests==2.34.2 --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
+certifi==2026.7.22 --hash=sha256:62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775
+charset-normalizer==3.4.7 --hash=sha256:5ed6ab538499c8644b8a3e18debabcd7ce684f3fa91cf867521a7a0279cab2d6
+idna==3.20 --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+urllib3==2.8.0 --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3
+tqdm==4.70.1 --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73
+colorama==0.4.6 --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
+# srt accepts the official sdist or the wheel built offline from that source.
+srt==3.5.3 --hash=sha256:38c4d932bf9656b9ef2fedc1686a030729bf3b146408cdc32e900ed9c8bc5d80 --hash=sha256:4884315043a4f0740fd1f878ed6caa376ac06d70e135f306a6dc44632eed0cc0
+# Accept the original win_amd64 wheel (uv's SHA256 metadata) or the RECORD-verified local repack.
+websockets==17.4 --hash=sha256:dde9cd67f18803949ebf96de8aba12b8ec5ee3115e34c75a2db85a3b0a6c20d5 --hash=sha256:687e3852641819cd12b4afb7cc4318e92a28f84d769a6ace406719c99dc4fb38

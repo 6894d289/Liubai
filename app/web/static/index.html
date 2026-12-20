@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>留白 · 智能体工作台</title>
+  <link rel="icon" href="./logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header><div class="wrap">
+    <div class="hdr">
+      <div class="brand"><img class="logo" alt="" src="./logo.svg"><strong>留白</strong><span>智能体工作台</span></div>
+      <div class="tools" id="tools"></div>
+    </div>
+    <nav id="nav" aria-label="工作台导航"></nav>
+  </div></header>
+  <main class="wrap" id="main">
+    <div id="connection" role="status" class="note" hidden></div>
+    <div id="notice" role="status" hidden></div>
+    <div id="screen"><p class="small">正在连接本机工作台…</p></div>
+    <footer id="bottom" class="bottom" hidden>
+      <div class="line resourceLine">
+        <button id="resource" data-a="resources" aria-controls="diagnostics" aria-expanded="false"></button>
+        <button class="ghost" data-a="exit">退出助手</button>
+      </div>
+      <section id="diagnostics" class="card pad" hidden aria-label="资源详情"></section>
+    </footer>
+  </main>
+  <dialog id="modal" aria-labelledby="mt"></dialog>
+  <div id="toast" role="status" class="toast" hidden></div>
+  <div id="announce" class="sr" role="status" aria-live="polite"></div>
+  <noscript>此工作台需要启用浏览器的 JavaScript。</noscript>
+</body>
+</html>

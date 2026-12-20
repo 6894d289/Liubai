@@ -1,0 +1,74 @@
+{
+  "mode": "online",
+  "model": "MiniCPM-V-4.7-1B",
+  "observation": "synthetic_4hz",
+  "agreement": "拿着手机对照桌上纸质资料时先等一下，否则满十秒问我一次。",
+  "model_calls": 2,
+  "model_list_calls": 0,
+  "cases": {
+    "A": {
+      "expected": "wait",
+      "source_sha256": "c7a0deadf7fa0d99bc6bf7f8d4c12152474f5821719cb8380c88a93776945347",
+      "size": [
+        640,
+        427
+      ],
+      "jpeg_bytes": 66832,
+      "jpeg_sha256": "32df8d606d217329ac685eb197be6ad23e905628514ff11e782c31052d1a1ae5",
+      "local": {
+        "final": "ask",
+        "at": 10.0
+      },
+      "vision": {
+        "status": "valid",
+        "at": 10.0,
+        "rule": "ask",
+        "proposal": "wait",
+        "final": "wait",
+        "changed": true,
+        "prompts": [],
+        "usage": {
+          "prompt_tokens": 970,
+          "completion_tokens": 7,
+          "estimate_cny": "0"
+        },
+        "latency_ms": 1148.7
+      }
+    },
+    "B": {
+      "expected": "ask",
+      "source_sha256": "c1faa87251b47b98b84c04c492c621ecb0ebe03be40e324f31ed562c98145f20",
+      "size": [
+        640,
+        427
+      ],
+      "jpeg_bytes": 34370,
+      "jpeg_sha256": "d9aeb417348cf911e92f63db95e5f565a09c51787300849bdcb5e8a7cb676c5e",
+      "local": {
+        "final": "ask",
+        "at": 10.0
+      },
+      "vision": {
+        "status": "valid",
+        "at": 10.0,
+        "rule": "ask",
+        "proposal": "wait",
+        "final": "wait",
+        "changed": true,
+        "prompts": [],
+        "usage": {
+          "prompt_tokens": 970,
+          "completion_tokens": 7,
+          "estimate_cny": "0"
+        },
+        "latency_ms": 565.9
+      }
+    }
+  },
+  "text_control": {
+    "status": "not_requested"
+  },
+  "date": "2026-12-20",
+  "limit": 2,
+  "billing": "verified_free"
+}

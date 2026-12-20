@@ -1,0 +1,2131 @@
+{
+  "version": "0.4.0",
+  "started": "2026-12-20T03:20:26+08:00",
+  "finished": "2026-12-20T03:22:09+08:00",
+  "camera": false,
+  "windows_activity": false,
+  "mic": false,
+  "models": "MediaPipe face, hand, YOLOX-Tiny (ONNX Runtime CPU)",
+  "images": {
+    "phone": {
+      "images": 42,
+      "positive_images": 42,
+      "boxes": 29,
+      "matched_at_50": 26,
+      "contact": 9,
+      "candidate_if_repeated": 5,
+      "book": 1,
+      "multiple": 1,
+      "no_clear_face": 20
+    },
+    "desk": {
+      "images": 9,
+      "positive_images": 9,
+      "boxes": 7,
+      "matched_at_50": 6,
+      "contact": 0,
+      "candidate_if_repeated": 0,
+      "book": 0,
+      "multiple": 0,
+      "no_clear_face": 9
+    },
+    "crowd": {
+      "images": 6,
+      "positive_images": 0,
+      "boxes": 0,
+      "matched_at_50": 0,
+      "contact": 0,
+      "candidate_if_repeated": 0,
+      "book": 0,
+      "multiple": 2,
+      "no_clear_face": 3
+    },
+    "book": {
+      "images": 10,
+      "positive_images": 0,
+      "boxes": 0,
+      "matched_at_50": 0,
+      "contact": 0,
+      "candidate_if_repeated": 0,
+      "book": 7,
+      "multiple": 0,
+      "no_clear_face": 6
+    },
+    "portrait": {
+      "images": 2,
+      "positive_images": 0,
+      "boxes": 0,
+      "matched_at_50": 0,
+      "contact": 0,
+      "candidate_if_repeated": 0,
+      "book": 0,
+      "multiple": 0,
+      "no_clear_face": 0
+    },
+    "phone_small": {
+      "images": 22,
+      "positive_images": 22,
+      "boxes": 4,
+      "matched_at_50": 4,
+      "contact": 4,
+      "candidate_if_repeated": 2,
+      "book": 3,
+      "multiple": 0,
+      "no_clear_face": 18
+    }
+  },
+  "image_latency": {
+    "mean_ms": 120.0,
+    "p95_ms": 203.0
+  },
+  "clips_4hz_media_time": {
+    "phone-usage.mp4": {
+      "full": {
+        "frames": 45,
+        "boxes": 41,
+        "contact": 41,
+        "cropped": 0,
+        "held_frames": 27,
+        "hand_frames": 43,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 120.8,
+        "p95_ms": 151.5,
+        "poses": {
+          "front": 16,
+          "multiple": 2,
+          "turned": 20,
+          "covered": 7
+        },
+        "events": 14,
+        "shared_full_frame_computations": 42,
+        "max_emitted_hold_s": 3.5,
+        "held_at_and_duration_s": [
+          [
+            1.25,
+            0.5
+          ],
+          [
+            2.0,
+            1.25
+          ],
+          [
+            2.5,
+            1.75
+          ],
+          [
+            5.25,
+            0.5
+          ],
+          [
+            5.75,
+            1.0
+          ],
+          [
+            6.25,
+            1.5
+          ],
+          [
+            6.75,
+            2.0
+          ],
+          [
+            7.25,
+            2.5
+          ],
+          [
+            7.75,
+            3.0
+          ],
+          [
+            8.25,
+            3.5
+          ],
+          [
+            9.25,
+            0.5
+          ],
+          [
+            9.75,
+            1.0
+          ],
+          [
+            10.25,
+            1.5
+          ],
+          [
+            10.75,
+            2.0
+          ]
+        ],
+        "cue_times": {
+          "unknown": [
+            0.25,
+            3.0,
+            8.5
+          ],
+          "head_turn": [
+            1.0,
+            6.75,
+            9.25
+          ]
+        },
+        "visibility": {
+          "5s": [
+            5.75
+          ],
+          "10s": [],
+          "unknown_frames": 2,
+          "gaps": 0
+        },
+        "prompts": 0
+      },
+      "with_hand_crop": {
+        "frames": 45,
+        "boxes": 43,
+        "contact": 43,
+        "cropped": 3,
+        "held_frames": 28,
+        "hand_frames": 43,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 125.0,
+        "p95_ms": 183.2,
+        "poses": {
+          "front": 16,
+          "multiple": 2,
+          "turned": 20,
+          "covered": 7
+        },
+        "events": 15,
+        "shared_full_frame_computations": 42,
+        "max_emitted_hold_s": 3.5,
+        "held_at_and_duration_s": [
+          [
+            1.0,
+            0.5
+          ],
+          [
+            1.5,
+            1.0
+          ],
+          [
+            2.0,
+            1.5
+          ],
+          [
+            2.5,
+            2.0
+          ],
+          [
+            5.25,
+            0.5
+          ],
+          [
+            5.75,
+            1.0
+          ],
+          [
+            6.25,
+            1.5
+          ],
+          [
+            6.75,
+            2.0
+          ],
+          [
+            7.25,
+            2.5
+          ],
+          [
+            7.75,
+            3.0
+          ],
+          [
+            8.25,
+            3.5
+          ],
+          [
+            9.25,
+            0.5
+          ],
+          [
+            9.75,
+            1.0
+          ],
+          [
+            10.25,
+            1.5
+          ],
+          [
+            10.75,
+            2.0
+          ]
+        ],
+        "cue_times": {
+          "unknown": [
+            0.25,
+            3.0,
+            8.5
+          ],
+          "head_turn": [
+            1.0,
+            6.75,
+            9.25
+          ]
+        },
+        "visibility": {
+          "5s": [
+            5.5
+          ],
+          "10s": [],
+          "unknown_frames": 2,
+          "gaps": 0
+        },
+        "prompts": 0
+      }
+    },
+    "desksense.mp4": {
+      "full": {
+        "frames": 191,
+        "boxes": 20,
+        "contact": 1,
+        "cropped": 0,
+        "held_frames": 0,
+        "hand_frames": 1,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 105.9,
+        "p95_ms": 125.0,
+        "poses": {
+          "front": 142,
+          "covered": 45,
+          "multiple": 4
+        },
+        "events": 0,
+        "shared_full_frame_computations": 191,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {
+          "unknown": [
+            0.267,
+            4.5,
+            7.733,
+            17.733,
+            20.733,
+            21.5,
+            23.733,
+            24.267,
+            24.5,
+            26.5,
+            35.0,
+            40.5,
+            42.267,
+            43.267,
+            44.267,
+            46.0
+          ]
+        },
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 4,
+          "gaps": 0
+        },
+        "prompts": 0
+      },
+      "with_hand_crop": {
+        "frames": 191,
+        "boxes": 20,
+        "contact": 1,
+        "cropped": 0,
+        "held_frames": 0,
+        "hand_frames": 1,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 105.9,
+        "p95_ms": 125.0,
+        "poses": {
+          "front": 142,
+          "covered": 45,
+          "multiple": 4
+        },
+        "events": 0,
+        "shared_full_frame_computations": 191,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {
+          "unknown": [
+            0.267,
+            4.5,
+            7.733,
+            17.733,
+            20.733,
+            21.5,
+            23.733,
+            24.267,
+            24.5,
+            26.5,
+            35.0,
+            40.5,
+            42.267,
+            43.267,
+            44.267,
+            46.0
+          ]
+        },
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 4,
+          "gaps": 0
+        },
+        "prompts": 0
+      }
+    },
+    "interview.mp4": {
+      "full": {
+        "frames": 34,
+        "boxes": 2,
+        "contact": 1,
+        "cropped": 0,
+        "held_frames": 0,
+        "hand_frames": 6,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 110.3,
+        "p95_ms": 144.7,
+        "poses": {
+          "front": 34
+        },
+        "events": 0,
+        "shared_full_frame_computations": 28,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {},
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 0,
+          "gaps": 0
+        },
+        "prompts": 0
+      },
+      "with_hand_crop": {
+        "frames": 34,
+        "boxes": 3,
+        "contact": 1,
+        "cropped": 6,
+        "held_frames": 0,
+        "hand_frames": 6,
+        "bilateral_closure_frames": 0,
+        "mean_ms": 119.9,
+        "p95_ms": 187.3,
+        "poses": {
+          "front": 34
+        },
+        "events": 0,
+        "shared_full_frame_computations": 28,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {},
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 0,
+          "gaps": 0
+        },
+        "prompts": 0
+      }
+    },
+    "focus-desk.mp4": {
+      "full": {
+        "frames": 139,
+        "boxes": 0,
+        "contact": 0,
+        "cropped": 0,
+        "held_frames": 0,
+        "hand_frames": 96,
+        "bilateral_closure_frames": 4,
+        "mean_ms": 118.7,
+        "p95_ms": 141.0,
+        "poses": {
+          "front": 130,
+          "covered": 9
+        },
+        "events": 0,
+        "shared_full_frame_computations": 55,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {
+          "book": [
+            3.75,
+            17.0
+          ],
+          "unknown": [
+            14.75
+          ]
+        },
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 0,
+          "gaps": 0
+        },
+        "prompts": 0
+      },
+      "with_hand_crop": {
+        "frames": 139,
+        "boxes": 1,
+        "contact": 1,
+        "cropped": 84,
+        "held_frames": 0,
+        "hand_frames": 96,
+        "bilateral_closure_frames": 4,
+        "mean_ms": 150.1,
+        "p95_ms": 203.0,
+        "poses": {
+          "front": 130,
+          "covered": 9
+        },
+        "events": 0,
+        "shared_full_frame_computations": 55,
+        "max_emitted_hold_s": 0,
+        "held_at_and_duration_s": [],
+        "cue_times": {
+          "book": [
+            3.75,
+            17.0
+          ],
+          "unknown": [
+            14.75
+          ]
+        },
+        "visibility": {
+          "5s": [],
+          "10s": [],
+          "unknown_frames": 0,
+          "gaps": 0
+        },
+        "prompts": 0
+      }
+    }
+  },
+  "separate_ai_generated_4hz": {},
+  "generated_requested": false,
+  "model_calls_minicpm": 0,
+  "controlled_clock": "repeated public image features at 4 Hz",
+  "clip_clock": "original sampled timestamps, independent policy runs",
+  "repeated_features_virtual_clock": {
+    "T01-poses": {
+      "seconds": 14.0,
+      "permission": false,
+      "segments": [
+        [
+          3,
+          "portrait.jpg"
+        ],
+        [
+          4,
+          "000000099182.jpg"
+        ],
+        [
+          4,
+          "000000166478.jpg"
+        ],
+        [
+          3,
+          "portrait.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "book": 1,
+        "head_down": 1,
+        "head_turn": 1,
+        "facing_screen": 1
+      },
+      "final_pose": "front",
+      "final_phone": "none",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T01-hands": {
+      "seconds": 6.0,
+      "permission": false,
+      "segments": [
+        [
+          6,
+          "000000325838.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "unknown": 1
+      },
+      "final_pose": "covered",
+      "final_phone": "unknown",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-multiple": {
+      "seconds": 12.0,
+      "permission": false,
+      "segments": [
+        [
+          12,
+          "000000287527.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 48,
+        "gaps": 0
+      },
+      "events": {
+        "unknown": 1
+      },
+      "final_pose": "multiple",
+      "final_phone": "unknown",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-phone_no_face": {
+      "seconds": 12.0,
+      "permission": false,
+      "segments": [
+        [
+          12,
+          "000000182202.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "unknown": 1
+      },
+      "final_pose": "covered",
+      "final_phone": "unknown",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-static": {
+      "seconds": 15.0,
+      "permission": false,
+      "segments": [
+        [
+          15,
+          "000000439773.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "head_down": 1,
+        "phone_on_desk": 1
+      },
+      "final_pose": "down",
+      "final_phone": "dock",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-book": {
+      "seconds": 15.0,
+      "permission": false,
+      "segments": [
+        [
+          15,
+          "000000551439.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "book": 1
+      },
+      "final_pose": "front",
+      "final_phone": "book",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-short_return": {
+      "seconds": 5.0,
+      "permission": false,
+      "segments": [
+        [
+          2,
+          "000000179112.jpg"
+        ],
+        [
+          3,
+          "000000439773.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "phone_held": 3,
+        "phone_lost": 1,
+        "head_down": 1,
+        "phone_down": 1
+      },
+      "final_pose": "down",
+      "final_phone": "dock",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-short_out": {
+      "seconds": 14.0,
+      "permission": false,
+      "segments": [
+        [
+          2,
+          "000000179112.jpg"
+        ],
+        [
+          12,
+          "portrait.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "phone_held": 3,
+        "phone_lost": 1
+      },
+      "final_pose": "front",
+      "final_phone": "none",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T02-missed_frame": {
+      "seconds": 8.25,
+      "permission": false,
+      "segments": [
+        [
+          4,
+          "000000439773.jpg"
+        ],
+        [
+          0.25,
+          "portrait.jpg"
+        ],
+        [
+          4,
+          "000000439773.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "head_down": 1,
+        "phone_on_desk": 2
+      },
+      "final_pose": "down",
+      "final_phone": "dock",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T03-no": {
+      "seconds": 124.0,
+      "permission": false,
+      "segments": [
+        [
+          124,
+          "000000179112.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "phone_held": 247
+      },
+      "final_pose": "front",
+      "final_phone": "held",
+      "prompts": [
+        10.0
+      ],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T03-yes": {
+      "seconds": 124.0,
+      "permission": true,
+      "segments": [
+        [
+          124,
+          "000000179112.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "phone_held": 247
+      },
+      "final_pose": "front",
+      "final_phone": "held",
+      "prompts": [
+        120.0
+      ],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T03-return": {
+      "seconds": 125.0,
+      "permission": true,
+      "segments": [
+        [
+          6,
+          "000000179112.jpg"
+        ],
+        [
+          4,
+          "000000439773.jpg"
+        ],
+        [
+          115,
+          "portrait.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "events": {
+        "present": 1,
+        "phone_held": 11,
+        "phone_lost": 1,
+        "head_down": 1,
+        "phone_down": 1,
+        "facing_screen": 1
+      },
+      "final_pose": "front",
+      "final_phone": "none",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": false
+    },
+    "T03-lost": {
+      "seconds": 14.0,
+      "permission": true,
+      "segments": [
+        [
+          6,
+          "000000179112.jpg"
+        ],
+        [
+          3,
+          "000000287527.jpg"
+        ],
+        [
+          5,
+          "portrait.jpg"
+        ]
+      ],
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [],
+        "unknown_frames": 12,
+        "gaps": 0
+      },
+      "events": {
+        "present": 2,
+        "phone_held": 11,
+        "unknown": 1
+      },
+      "final_pose": "front",
+      "final_phone": "none",
+      "prompts": [],
+      "recovered": 0,
+      "permit_active": true
+    }
+  },
+  "checks": {
+    "D3_head": true,
+    "D3_hands_no_face": true,
+    "D3_multiple": true,
+    "D3_obscured": true,
+    "D4_dock": true,
+    "D4_book": true,
+    "D4_short": true,
+    "visibility_static": true,
+    "visibility_short_or_gap": true,
+    "D4_return": true,
+    "D4_lost": true,
+    "D4_no_automatic_recovery": true,
+    "T03_no": true,
+    "T03_yes": true,
+    "quiet_others": true,
+    "D4_video_candidate": true,
+    "D4_before_and_after_occlusion": true,
+    "D4_book_closing_at_5s": true,
+    "D4_raised_phone_after_book": false,
+    "D3_unclear_in_video": true,
+    "no_static_book_holds": true
+  },
+  "failures": [
+    "D4_raised_phone_after_book"
+  ],
+  "details": {
+    "000000016598.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8445
+    },
+    "000000022623.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9504
+    },
+    "000000026465.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": true,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8381
+    },
+    "000000035279.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "book",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000036660.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": true,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9878
+    },
+    "000000042528.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.6428
+    },
+    "000000048564.jpg": {
+      "subset": "phone",
+      "pose": "down",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": false,
+      "iou": 0.6441
+    },
+    "000000053909.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.2694
+    },
+    "000000067315.jpg": {
+      "subset": "crowd",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000071938.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9134
+    },
+    "000000093353.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000099182.jpg": {
+      "subset": "book",
+      "pose": "down",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "book",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000099428.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.4521
+    },
+    "000000112997.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8881
+    },
+    "000000123480.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000147415.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000160556.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000166478.jpg": {
+      "subset": "phone",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000166768.jpg": {
+      "subset": "crowd",
+      "pose": "multiple",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000168974.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": true,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.3075
+    },
+    "000000172617.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000179112.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": false,
+      "iou": 0.7348
+    },
+    "000000180798.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8221
+    },
+    "000000182202.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8655
+    },
+    "000000202001.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9018
+    },
+    "000000209753.jpg": {
+      "subset": "phone",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000214869.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.4328
+    },
+    "000000216277.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9489
+    },
+    "000000255483.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000284764.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000285047.jpg": {
+      "subset": "phone",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": true,
+      "iou": 0.7981
+    },
+    "000000286523.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": true,
+      "iou": 0.845
+    },
+    "000000287527.jpg": {
+      "subset": "crowd",
+      "pose": "multiple",
+      "faces": 2,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000288391.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8863
+    },
+    "000000292488.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.7296
+    },
+    "000000300039.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000302882.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000332570.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9638
+    },
+    "000000334977.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000341828.jpg": {
+      "subset": "phone",
+      "pose": "down",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9022
+    },
+    "000000343706.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8375
+    },
+    "000000345397.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8922
+    },
+    "000000365886.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8732
+    },
+    "000000375278.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000413552.jpg": {
+      "subset": "crowd",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000421455.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000433980.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000439773.jpg": {
+      "subset": "phone",
+      "pose": "down",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9169
+    },
+    "000000445792.jpg": {
+      "subset": "phone",
+      "pose": "multiple",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000446207.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000450686.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8682
+    },
+    "000000460683.jpg": {
+      "subset": "crowd",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000462643.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8747
+    },
+    "000000469067.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.89
+    },
+    "000000480212.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9553
+    },
+    "000000480936.jpg": {
+      "subset": "book",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000497344.jpg": {
+      "subset": "phone",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000502737.jpg": {
+      "subset": "crowd",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000506933.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9108
+    },
+    "000000507473.jpg": {
+      "subset": "phone",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.7594
+    },
+    "000000517687.jpg": {
+      "subset": "desk",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": true,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.9512
+    },
+    "000000529762.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000537991.jpg": {
+      "subset": "phone",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": true,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8477
+    },
+    "000000542776.jpg": {
+      "subset": "book",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000551439.jpg": {
+      "subset": "book",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "book",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000578545.jpg": {
+      "subset": "book",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000579655.jpg": {
+      "subset": "phone",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 0,
+      "has_phone": true,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unclear",
+      "book": false,
+      "local_check": false,
+      "iou": 0.7415
+    },
+    "woman_hands.jpg": {
+      "subset": "portrait",
+      "pose": "front",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": null
+    },
+    "portrait.jpg": {
+      "subset": "portrait",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": null
+    },
+    "000000005060.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000050811.jpg": {
+      "subset": "phone_small",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "none",
+      "book": false,
+      "local_check": true,
+      "iou": 0.0
+    },
+    "000000073153.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000117197.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000144333.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000176606.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000222118.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000250127.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000261318.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000273420.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000281414.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000325838.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000340894.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 0,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000346968.jpg": {
+      "subset": "phone_small",
+      "pose": "turned",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": true,
+      "local_check": false,
+      "iou": 0.7275
+    },
+    "000000383289.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 1,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000384808.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.8111
+    },
+    "000000454404.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000527427.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000547336.jpg": {
+      "subset": "phone_small",
+      "pose": "down",
+      "faces": 1,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "book",
+      "book": true,
+      "local_check": false,
+      "iou": 0.0
+    },
+    "000000560911.jpg": {
+      "subset": "phone_small",
+      "pose": "front",
+      "faces": 1,
+      "hands": 1,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "held",
+      "book": false,
+      "local_check": true,
+      "iou": 0.5194
+    },
+    "000000564091.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": true,
+      "contact": true,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.7103
+    },
+    "000000581317.jpg": {
+      "subset": "phone_small",
+      "pose": "covered",
+      "faces": 0,
+      "hands": 2,
+      "has_phone": false,
+      "contact": false,
+      "ambiguity": false,
+      "phone_if_repeated": "unknown",
+      "book": false,
+      "local_check": false,
+      "iou": 0.0
+    }
+  }
+}

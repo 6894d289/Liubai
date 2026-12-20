@@ -1,0 +1,106 @@
+{
+  "schema": "focus.events.v1",
+  "simulated": true,
+  "cases": [
+    {
+      "id": "T01", "title": "单一线索保持安静", "allow": false,
+      "steps": [
+        [12, "head_down", 12, [], "ok", "single_cue"],
+        [8, "head_turn", 8, [], "ok", "single_cue"],
+        [60, "idle", 60, [], "ok", "single_cue"],
+        [180, "reading", 180, [], "ok", "single_cue"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T02", "title": "桌上手机、书本、短持机、遮挡与多人", "allow": false,
+      "steps": [
+        [60, "phone_on_desk", 60, [], "ok", "stationary_phone"],
+        [10, "book", 10, [], "ok", "single_cue"],
+        [2, "phone_held", 2, ["hand"], "ok", "brief_hold"],
+        [1, "phone_down", 0, [], "ok", "phone_returned"],
+        [15, "phone_held", 15, ["hand"], "covered", "insufficient_quality"],
+        [15, "phone_held", 15, ["hand"], "multiple", "insufficient_quality"],
+        [15, "phone_held", 15, ["hand"], "dark", "insufficient_quality"],
+        [30, "phone_held", 30, [], "ok", "uncertain_hold"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T03a", "title": "同一段持机，无许可", "allow": false,
+      "steps": [
+        [2, "phone_held", 2, ["hand","moved"], "ok", "brief_hold"],
+        [10, "phone_held", 12, ["hand","moved"], "ok", "phone_question"],
+        [108, "phone_held", 120, ["hand","moved"], "ok", "pending_response"],
+        [1, "phone_down", 0, [], "ok", "phone_returned"]
+      ], "prompts": 1
+    },
+    {
+      "id": "T03b", "title": "同一段持机，有两分钟许可", "allow": true,
+      "steps": [
+        [2, "phone_held", 2, ["hand","moved"], "ok", "phone_allowed"],
+        [10, "phone_held", 12, ["hand","moved"], "ok", "phone_allowed"],
+        [108, "phone_held", 120, ["hand","moved"], "ok", "permit_expired"],
+        [1, "phone_down", 0, [], "ok", "phone_returned"]
+      ], "prompts": 1
+    },
+    {
+      "id": "T03c", "title": "查资料提前放下，不补发", "allow": true,
+      "steps": [
+        [12, "phone_held", 12, ["hand"], "ok", "phone_allowed"],
+        [30, "phone_down", 0, [], "ok", "phone_returned"],
+        [360, "reading", 360, [], "ok", "single_cue"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T04", "title": "多种线索共现，只询问一次", "allow": false,
+      "steps": [
+        [5, "eyes_closed", 3, [], "ok", "single_cue"],
+        [25, "nod", 2, ["change","pause"], "ok", "combined_signals"],
+        [1, "@think", 0, [], "ok", "think"],
+        [25, "eyes_closed", 2, ["change","pause"], "ok", "protected"],
+        [75, "nod", 2, ["change","pause"], "ok", "protected"],
+        [300, "reading", 300, [], "ok", "single_cue"]
+      ], "prompts": 1
+    },
+    {
+      "id": "T05a", "title": "按时回访，至多一次", "allow": false,
+      "steps": [
+        [1, "@later", 300, [], "ok", "later"],
+        [299, "@tick", 0, [], "ok", "later"],
+        [1, "@tick", 0, [], "ok", "callback_due"],
+        [600, "@tick", 0, [], "ok", "callback_due"]
+      ], "prompts": 1
+    },
+    {
+      "id": "T05b", "title": "取消回访", "allow": false,
+      "steps": [
+        [0, "@later", 300, [], "ok", "later"],
+        [299, "@cancel", 0, [], "ok", "cancel"],
+        [360, "@tick", 0, [], "ok", "cancel"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T05c", "title": "休息撤销回访", "allow": false,
+      "steps": [
+        [0, "@later", 300, [], "ok", "later"],
+        [30, "@rest", 0, [], "ok", "rest"],
+        [320, "@return", 0, [], "ok", "work_active"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T05d", "title": "提前完成撤销回访", "allow": false,
+      "steps": [
+        [0, "@later", 300, [], "ok", "later"],
+        [100, "@finish", 0, [], "ok", "finish"],
+        [360, "@tick", 0, [], "ok", "finish"]
+      ], "prompts": 0
+    },
+    {
+      "id": "T05e", "title": "离开座位后返回不补发", "allow": false,
+      "steps": [
+        [0, "@later", 300, [], "ok", "later"],
+        [90, "away", 10, [], "ok", "away"],
+        [270, "present", 0, [], "ok", "returned"]
+      ], "prompts": 0
+    }
+  ]
+}

@@ -1,0 +1,1279 @@
+{
+  "000000016598.jpg": {
+    "sha256": "a794c8d8258774f04fcf04921d0daf10d60a35d038117279ff0880a2accd49b3",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm6.staticflickr.com/5091/5391571396_41823477da_z.jpg",
+    "phone_xywh_px": [
+      [
+        340.75,
+        150.52,
+        73.11,
+        116.88
+      ]
+    ]
+  },
+  "000000022623.jpg": {
+    "sha256": "93699b28cbecfe8f38fd82e3201ed1c7310fe664206a97306c806a4000c09a80",
+    "subset": "desk",
+    "license_id": 3,
+    "source": "http://farm2.staticflickr.com/1100/1429557346_4f5c655e47_z.jpg",
+    "phone_xywh_px": [
+      [
+        4.33,
+        0.0,
+        634.95,
+        451.56
+      ]
+    ]
+  },
+  "000000026465.jpg": {
+    "sha256": "f941bf1156d9fc2831c487a93caf78ae3367ddaa5ba4f6cda4384af13ea91ff0",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2625/4156717388_774a66bae1_z.jpg",
+    "phone_xywh_px": [
+      [
+        398.12,
+        198.35,
+        60.89,
+        60.16
+      ]
+    ]
+  },
+  "000000035279.jpg": {
+    "sha256": "ad30a4335a65035ef96c5503151ea47370e6f66e65b70a44c26ed1c4d580df95",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm8.staticflickr.com/7026/6693456351_1af425b1c9_z.jpg",
+    "phone_xywh_px": [
+      [
+        325.09,
+        229.45,
+        77.83,
+        72.96
+      ],
+      [
+        404.61,
+        195.91,
+        102.39,
+        70.56
+      ]
+    ]
+  },
+  "000000036660.jpg": {
+    "sha256": "331fa26c3a7931f3752e56783e16f147d9b0e25cb63f4ea01cb4aea2d7e3e1ed",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm3.staticflickr.com/2624/3763383271_3476bb8221_z.jpg",
+    "phone_xywh_px": [
+      [
+        268.2,
+        98.13,
+        96.28,
+        105.81
+      ],
+      [
+        184.63,
+        132.3,
+        88.1,
+        96.68
+      ],
+      [
+        414.46,
+        72.58,
+        70.4,
+        100.9
+      ],
+      [
+        131.72,
+        100.68,
+        51.17,
+        67.95
+      ]
+    ]
+  },
+  "000000042528.jpg": {
+    "sha256": "842d6691981b2204da0e59afb546a251846336ae71e1e95f6dd87b346d0a5efc",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm4.staticflickr.com/3205/2849230650_402d291378_z.jpg",
+    "phone_xywh_px": [
+      [
+        413.77,
+        183.45,
+        119.51,
+        232.73
+      ]
+    ]
+  },
+  "000000048564.jpg": {
+    "sha256": "acaa81114ed1f6ba7a1d4ceea3376aee72f489afbe7db5e1e0515516978bfda7",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm3.staticflickr.com/2717/4403543165_ecd7fc2e8d_z.jpg",
+    "phone_xywh_px": [
+      [
+        95.12,
+        153.24,
+        45.58,
+        80.49
+      ]
+    ]
+  },
+  "000000053909.jpg": {
+    "sha256": "80df4444d544c27440621d44cc8726f9b49fe26f55550f0690861a0ec73c620e",
+    "subset": "phone",
+    "license_id": 5,
+    "source": "http://farm8.staticflickr.com/7402/8714966583_f0853928b4_z.jpg",
+    "phone_xywh_px": [
+      [
+        81.98,
+        27.33,
+        280.45,
+        556.58
+      ]
+    ]
+  },
+  "000000067315.jpg": {
+    "sha256": "dd80e609085409adb3273c71910de19def38026a2c48d9d5e3f8602142593ad5",
+    "subset": "crowd",
+    "license_id": 3,
+    "source": "http://farm6.staticflickr.com/5215/5383308317_2a68284984_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000071938.jpg": {
+    "sha256": "14dee6fc9af713e90dade9ae855bc9905ffc6ebe8de44adccd97d9f5a99ad153",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3106/2531963343_33256e1570_z.jpg",
+    "phone_xywh_px": [
+      [
+        255.64,
+        121.89,
+        129.44,
+        169.35
+      ]
+    ]
+  },
+  "000000093353.jpg": {
+    "sha256": "a572d5dd4641eb49ece5bb25f089370c34a611eb0b4ef0bec16224902abd1e48",
+    "subset": "book",
+    "license_id": 2,
+    "source": "http://farm5.staticflickr.com/4015/4278420367_021e8ec0e5_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000099182.jpg": {
+    "sha256": "3d9c89c248fd430464263a6539687f9448b7191f1a978ad5095d2c0da9d156b7",
+    "subset": "book",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3420/3268858658_c84b892026_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000099428.jpg": {
+    "sha256": "12e52d374ea882e744d9049393126517e28291bb16af81c27d117aa090311a01",
+    "subset": "desk",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3300/4594580423_56a349bdf0_z.jpg",
+    "phone_xywh_px": [
+      [
+        25.77,
+        44.13,
+        563.76,
+        206.18
+      ],
+      [
+        33.98,
+        168.9,
+        553.68,
+        191.9
+      ],
+      [
+        75.4,
+        260.15,
+        498.62,
+        159.17
+      ]
+    ]
+  },
+  "000000112997.jpg": {
+    "sha256": "10db7db622e57864b8c1fbc9aeb974ad0d93310fff611791a7c4fd73e03ae55b",
+    "subset": "phone",
+    "license_id": 2,
+    "source": "http://farm3.staticflickr.com/2206/2404948146_018483e49a_z.jpg",
+    "phone_xywh_px": [
+      [
+        58.97,
+        64.73,
+        368.18,
+        499.05
+      ]
+    ]
+  },
+  "000000123480.jpg": {
+    "sha256": "a62ca2db2dfbd1cc0b177c6a7ae040fe37774c0b992c0a877fe7642667d809dc",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3152/2864050471_e46d25d729_z.jpg",
+    "phone_xywh_px": [
+      [
+        146.54,
+        182.03,
+        25.93,
+        82.95
+      ]
+    ]
+  },
+  "000000147415.jpg": {
+    "sha256": "60c9ab0896a3e8fc69f0bf72fa951ee98b2e99d155688abb18eb631e63805bbb",
+    "subset": "book",
+    "license_id": 5,
+    "source": "http://farm4.staticflickr.com/3660/3306226020_d7f6dcd2f9_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000160556.jpg": {
+    "sha256": "864231b70723ca0112be41dd13c67442eb700e8803da3becb5019637aff3e0e9",
+    "subset": "phone",
+    "license_id": 2,
+    "source": "http://farm4.staticflickr.com/3499/3696364224_2996c72d68_z.jpg",
+    "phone_xywh_px": [
+      [
+        564.29,
+        141.62,
+        38.45,
+        43.74
+      ],
+      [
+        395.03,
+        245.24,
+        18.96,
+        40.44
+      ]
+    ]
+  },
+  "000000166478.jpg": {
+    "sha256": "fd8bc7068c29415b1b343de153a1f77491f55f2ac5aaa3994a3ffa884c08d884",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2225/2090410615_bcaae51696_z.jpg",
+    "phone_xywh_px": [
+      [
+        413.3,
+        253.17,
+        91.14,
+        33.85
+      ]
+    ]
+  },
+  "000000166768.jpg": {
+    "sha256": "40c8b4f9a15f7687b871d3f69964597530b678aaece1fbe4be4a9603d5f6f216",
+    "subset": "crowd",
+    "license_id": 3,
+    "source": "http://farm8.staticflickr.com/7004/6428309559_13857ae323_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000168974.jpg": {
+    "sha256": "e994ae206640b01c19f9eb73c9f9231e73057fb09292bb152de9a884bd1837a7",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm3.staticflickr.com/2360/2063838083_64f7514c79_z.jpg",
+    "phone_xywh_px": [
+      [
+        107.67,
+        292.54,
+        132.61,
+        56.78
+      ]
+    ]
+  },
+  "000000172617.jpg": {
+    "sha256": "1b0d3054f74fb3a474d5a92907f13a8dfa879b1071d81a533c1bf951f26f94ca",
+    "subset": "book",
+    "license_id": 3,
+    "source": "http://farm1.staticflickr.com/29/44321343_3914b40c09_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000179112.jpg": {
+    "sha256": "f749948102ab195f018f2c01086423081c49425c0e52c4b81ef8e371fbc097a7",
+    "subset": "phone",
+    "license_id": 5,
+    "source": "http://farm4.staticflickr.com/3140/2737001371_f1d31e60e3_z.jpg",
+    "phone_xywh_px": [
+      [
+        200.11,
+        134.53,
+        63.06,
+        100.06
+      ]
+    ]
+  },
+  "000000180798.jpg": {
+    "sha256": "c198bd864428c87ce1867f86332eb5f70b1c05b7db8d79702c0fd18fcc088580",
+    "subset": "desk",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2125/3527457915_461f203c50_z.jpg",
+    "phone_xywh_px": [
+      [
+        175.68,
+        145.83,
+        127.25,
+        305.18
+      ]
+    ]
+  },
+  "000000182202.jpg": {
+    "sha256": "6c3cee9f0da8f494523c9bde554da113f44042128b22c94be7bd29d27df1d181",
+    "subset": "desk",
+    "license_id": 2,
+    "source": "http://farm1.staticflickr.com/93/221753744_c699bc843c_z.jpg",
+    "phone_xywh_px": [
+      [
+        57.97,
+        102.96,
+        275.12,
+        233.59
+      ]
+    ]
+  },
+  "000000202001.jpg": {
+    "sha256": "589af779eb55d7b7c4a08ad21875193e86b8bf2bb16f6ef7772db7656a3fe873",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2582/4069592097_108bc6f67c_z.jpg",
+    "phone_xywh_px": [
+      [
+        44.24,
+        228.57,
+        41.05,
+        47.9
+      ]
+    ]
+  },
+  "000000209753.jpg": {
+    "sha256": "a5f1d3251846d66aee823f2c57f6538e0b64fd1b97e431114884db519209ca9f",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3434/3942820363_354c9a5516_z.jpg",
+    "phone_xywh_px": [
+      [
+        308.63,
+        350.45,
+        56.23,
+        35.49
+      ]
+    ]
+  },
+  "000000214869.jpg": {
+    "sha256": "5dafe617fb1fab8bc768392c015e5bb2c9168cf964b2fe5eafdf3017c8a1475c",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2243/1900976427_3bf763653a_z.jpg",
+    "phone_xywh_px": [
+      [
+        229.75,
+        232.18,
+        183.37,
+        240.54
+      ]
+    ]
+  },
+  "000000216277.jpg": {
+    "sha256": "a0f22aeeca99a5663c65f7e11f440c37b4b911a41535ed0a3d650face687c202",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm4.staticflickr.com/3207/2883216399_24ecb51b1b_z.jpg",
+    "phone_xywh_px": [
+      [
+        393.32,
+        73.41,
+        136.52,
+        172.28
+      ]
+    ]
+  },
+  "000000255483.jpg": {
+    "sha256": "f7c32f14449adb5c7857ab9d4423505ea2c40901dd5a2016dea2b61ad2844bbb",
+    "subset": "book",
+    "license_id": 2,
+    "source": "http://farm2.staticflickr.com/1083/526468485_6035b5409e_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000284764.jpg": {
+    "sha256": "aeb8eccd4790513a38c9d68152de78d465346e08ca505e7a956a4e568461ec6e",
+    "subset": "phone",
+    "license_id": 5,
+    "source": "http://farm8.staticflickr.com/7332/9759747051_a14de15d61_z.jpg",
+    "phone_xywh_px": [
+      [
+        109.8,
+        200.56,
+        143.07,
+        221.82
+      ]
+    ]
+  },
+  "000000285047.jpg": {
+    "sha256": "b5605b80cc02570705739e9d82949ec6f0b53c86060e63d06e44a5dbee4d8a26",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/127/342217607_cfce4ceac7_z.jpg",
+    "phone_xywh_px": [
+      [
+        337.1,
+        473.81,
+        67.11,
+        43.99
+      ]
+    ]
+  },
+  "000000286523.jpg": {
+    "sha256": "909be1226454ad633c9a15237b6a86806452c77b40c0d478afaed61a54fd05fc",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm4.staticflickr.com/3272/2646617772_52272c12bf_z.jpg",
+    "phone_xywh_px": [
+      [
+        422.87,
+        318.91,
+        59.81,
+        134.32
+      ]
+    ]
+  },
+  "000000287527.jpg": {
+    "sha256": "bb34286f1ee05d8451cdd991c6f5647c1f8a7fbc744267b5d3c5a3f4d544647e",
+    "subset": "crowd",
+    "license_id": 6,
+    "source": "http://farm5.staticflickr.com/4067/5144323411_1e1c8a391d_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000288391.jpg": {
+    "sha256": "9143a1cce1ad90bf5b1a4b3801e32c57a93a8ab1227e6f54fb915aecd75d2439",
+    "subset": "desk",
+    "license_id": 5,
+    "source": "http://farm5.staticflickr.com/4148/5202601512_b2b9399204_z.jpg",
+    "phone_xywh_px": [
+      [
+        10.04,
+        47.35,
+        154.98,
+        299.91
+      ]
+    ]
+  },
+  "000000292488.jpg": {
+    "sha256": "0e6d1495e3bf406945578631f1b001d141fd87e94809cf7f44e7d2d32ee354dd",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm4.staticflickr.com/3456/3365776480_4419c3fb3c_z.jpg",
+    "phone_xywh_px": [
+      [
+        343.95,
+        110.89,
+        29.74,
+        79.99
+      ]
+    ]
+  },
+  "000000300039.jpg": {
+    "sha256": "c36003fc88ffeba4ccb7b1ce5ed6995389f019855ca106d5e63c7c608071128d",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2093/2187275722_e3747de55c_z.jpg",
+    "phone_xywh_px": [
+      [
+        87.41,
+        93.29,
+        352.15,
+        239.53
+      ]
+    ]
+  },
+  "000000302882.jpg": {
+    "sha256": "b36479fb1a1caddbdf286730e3eac7d43cec5ad175f0edb3e17b8519439afe77",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3095/3203616729_41483f204f_z.jpg",
+    "phone_xywh_px": [
+      [
+        230.11,
+        86.92,
+        93.49,
+        226.51
+      ]
+    ]
+  },
+  "000000332570.jpg": {
+    "sha256": "2ae458d568c63b34c2a74dba3ba4dc0f6768ffbaf4b7924432d6465533b35edb",
+    "subset": "phone",
+    "license_id": 2,
+    "source": "http://farm2.staticflickr.com/1051/1392968224_0f863f4054_z.jpg",
+    "phone_xywh_px": [
+      [
+        102.25,
+        56.46,
+        216.85,
+        386.52
+      ]
+    ]
+  },
+  "000000334977.jpg": {
+    "sha256": "a1cceafdd22140509b8d925a6c9d34d0376a45284d94748a94de905bbc570866",
+    "subset": "desk",
+    "license_id": 3,
+    "source": "http://farm9.staticflickr.com/8351/8278462714_5362c79a88_z.jpg",
+    "phone_xywh_px": [
+      [
+        138.79,
+        21.57,
+        145.97,
+        278.3
+      ],
+      [
+        331.67,
+        18.75,
+        145.83,
+        280.83
+      ],
+      [
+        296.67,
+        22.2,
+        25.24,
+        279.93
+      ]
+    ]
+  },
+  "000000341828.jpg": {
+    "sha256": "c287d4d6d8fd2b891c933dae96cd7489c160bcfad5417f3ccddf4c771cacbb33",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm9.staticflickr.com/8506/8498477540_f09eda2b56_z.jpg",
+    "phone_xywh_px": [
+      [
+        338.7,
+        259.06,
+        101.64,
+        142.99
+      ]
+    ]
+  },
+  "000000343706.jpg": {
+    "sha256": "4207680ffcb21507f686d815a1119b4f7d1d70b1a766addbd0d0f15cc31cc493",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm9.staticflickr.com/8178/8000388977_c06c12e5e6_z.jpg",
+    "phone_xywh_px": [
+      [
+        179.21,
+        313.78,
+        131.1,
+        85.61
+      ]
+    ]
+  },
+  "000000345397.jpg": {
+    "sha256": "273fee88751be2d7ecef6bbc300864a115778ee372bb77585145354d75cc06fd",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm4.staticflickr.com/3003/2763946861_77b5d561e5_z.jpg",
+    "phone_xywh_px": [
+      [
+        235.96,
+        125.56,
+        264.04,
+        142.42
+      ]
+    ]
+  },
+  "000000365886.jpg": {
+    "sha256": "c644a08fe5dbd360ed1942d37344d093936a96e6dd988fb201ae17829a29b72f",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm1.staticflickr.com/185/376312424_755259cdcf_z.jpg",
+    "phone_xywh_px": [
+      [
+        44.56,
+        163.92,
+        121.92,
+        205.99
+      ]
+    ]
+  },
+  "000000375278.jpg": {
+    "sha256": "1c8da1eabfff62cbca8233739b1313b6c0e7755268dbb2cd5cd401466e1c8bbb",
+    "subset": "book",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/197/498586690_f32f59e75e_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000413552.jpg": {
+    "sha256": "9551e30c4b72c2c8034424d1da07d5ca23a6f8f27462c2402561e2d83a039069",
+    "subset": "crowd",
+    "license_id": 4,
+    "source": "http://farm4.staticflickr.com/3339/3672181666_cfe25af65d_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000421455.jpg": {
+    "sha256": "c9262daf96f9a989413d418a565e62acf670f51ac5984c69159451b067ba5c50",
+    "subset": "phone",
+    "license_id": 2,
+    "source": "http://farm3.staticflickr.com/2471/3797663529_cbe1bf3a68_z.jpg",
+    "phone_xywh_px": [
+      [
+        45.51,
+        184.55,
+        121.34,
+        181.18
+      ]
+    ]
+  },
+  "000000433980.jpg": {
+    "sha256": "3ee6f966107089459dc66b5043934d7d9fc5d1626c38a0c0d6f156cadab24f7f",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm3.staticflickr.com/2343/1919577280_a7a2f939f0_z.jpg",
+    "phone_xywh_px": [
+      [
+        77.33,
+        291.26,
+        74.87,
+        143.81
+      ]
+    ]
+  },
+  "000000439773.jpg": {
+    "sha256": "ac0833da05153bbe1d4ce2eb93495944355117c1dbd61b5b1b8906826fedfe77",
+    "subset": "phone",
+    "license_id": 2,
+    "source": "http://farm1.staticflickr.com/14/16216333_868981a6fe_z.jpg",
+    "phone_xywh_px": [
+      [
+        239.69,
+        331.03,
+        169.7,
+        111.76
+      ]
+    ]
+  },
+  "000000445792.jpg": {
+    "sha256": "a29432f00584746de3c41eb2b9e9157db39dcf23f4173f98a522a008787151b3",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/163/385893071_5d60bf0cd5_z.jpg",
+    "phone_xywh_px": [
+      [
+        444.34,
+        150.89,
+        50.02,
+        38.01
+      ]
+    ]
+  },
+  "000000446207.jpg": {
+    "sha256": "ddef57e0ea54ff2eca3729558f951451037e183eadaed9c1913264a389e925b1",
+    "subset": "desk",
+    "license_id": 4,
+    "source": "http://farm4.staticflickr.com/3121/3160251864_87bc5a4273_z.jpg",
+    "phone_xywh_px": [
+      [
+        108.49,
+        282.43,
+        392.61,
+        187.3
+      ]
+    ]
+  },
+  "000000450686.jpg": {
+    "sha256": "bd0e2e7da80e4187d4c34cee847b0c528f9942f8fd7e21860b64f1f6c20d386e",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm3.staticflickr.com/2656/3794113704_1ca0f3d3a2_z.jpg",
+    "phone_xywh_px": [
+      [
+        166.14,
+        166.67,
+        200.81,
+        300.5
+      ]
+    ]
+  },
+  "000000460683.jpg": {
+    "sha256": "44126e3bc1ec94274f7814c07e80d64368bfc7ebbabe8105e152a04e23de74be",
+    "subset": "crowd",
+    "license_id": 3,
+    "source": "http://farm7.staticflickr.com/6183/6083219339_ac07a74af7_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000462643.jpg": {
+    "sha256": "bd95ac3004b39f0402190ef64fb79130a46b7ad141e4f0afa35f6cb120cbb8c2",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2769/4096198471_f699c388a4_z.jpg",
+    "phone_xywh_px": [
+      [
+        20.13,
+        41.71,
+        281.89,
+        497.62
+      ]
+    ]
+  },
+  "000000469067.jpg": {
+    "sha256": "91ff6976fc10d19a086779c685c9882d92b01b25aa3942fa4d19d6f7eda64482",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/194/463125731_46041095c3_z.jpg",
+    "phone_xywh_px": [
+      [
+        515.09,
+        418.44,
+        46.35,
+        54.46
+      ]
+    ]
+  },
+  "000000480212.jpg": {
+    "sha256": "952c6a8828149128dfeae55e860af15a0dd462446f97dd884413883b4766c1d4",
+    "subset": "desk",
+    "license_id": 1,
+    "source": "http://farm5.staticflickr.com/4057/4543900864_c32797a974_z.jpg",
+    "phone_xywh_px": [
+      [
+        262.6,
+        159.28,
+        193.54,
+        292.74
+      ]
+    ]
+  },
+  "000000480936.jpg": {
+    "sha256": "2487034e07fc8d7b581e0d920afae23f801f5005b5cd37b9d7fe3ed47a8a319d",
+    "subset": "book",
+    "license_id": 4,
+    "source": "http://farm2.staticflickr.com/1154/560533087_715b92d751_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000497344.jpg": {
+    "sha256": "41c47ff946c875b939b32f96d53b6bb7b3001852e5a6c0b3ae5b958d979e36d0",
+    "subset": "phone",
+    "license_id": 6,
+    "source": "http://farm4.staticflickr.com/3570/3404683624_b15ba92495_z.jpg",
+    "phone_xywh_px": [
+      [
+        359.94,
+        234.22,
+        80.07,
+        69.6
+      ]
+    ]
+  },
+  "000000502737.jpg": {
+    "sha256": "b8fcea1fecb77c46986dcaf94629b90d8815c863ecfaa2925af8de74cf6fc78e",
+    "subset": "crowd",
+    "license_id": 4,
+    "source": "http://farm2.staticflickr.com/1370/1343129188_df1aebda3f_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000506933.jpg": {
+    "sha256": "8180429aaf079e82eb8a349d28d66d452c2b93e40c580833b5135b2f60136fb5",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm3.staticflickr.com/2169/2245277458_5b3f1767f3_z.jpg",
+    "phone_xywh_px": [
+      [
+        68.55,
+        187.22,
+        143.2,
+        229.47
+      ]
+    ]
+  },
+  "000000507473.jpg": {
+    "sha256": "6a54f1e32faafa20c19bd026b84a5ab8cd36e0766fad3ce3cc7c28a4e426a61d",
+    "subset": "phone",
+    "license_id": 3,
+    "source": "http://farm4.staticflickr.com/3117/2764199263_08af9e70bc_z.jpg",
+    "phone_xywh_px": [
+      [
+        159.64,
+        127.34,
+        78.64,
+        49.21
+      ]
+    ]
+  },
+  "000000517687.jpg": {
+    "sha256": "2336f13ed9c626885c72523644da2ca7588a2f0cc0591a98011d489f08477ebb",
+    "subset": "desk",
+    "license_id": 3,
+    "source": "http://farm5.staticflickr.com/4075/4788570734_f99b8be7c4_z.jpg",
+    "phone_xywh_px": [
+      [
+        158.56,
+        24.27,
+        147.24,
+        322.79
+      ],
+      [
+        324.4,
+        19.17,
+        177.17,
+        330.07
+      ]
+    ]
+  },
+  "000000529762.jpg": {
+    "sha256": "b70d80f5e359e5e16c6976d94627e7a9392abf7a78ab495f10311def1e39f8dc",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm7.staticflickr.com/6190/6111133347_21ab33f11a_z.jpg",
+    "phone_xywh_px": [
+      [
+        220.22,
+        262.63,
+        86.87,
+        43.44
+      ]
+    ]
+  },
+  "000000537991.jpg": {
+    "sha256": "54a0356ad918b76c12aa25e98aadd6720786eade12fe0676f63b802ecddf370c",
+    "subset": "phone",
+    "license_id": 4,
+    "source": "http://farm1.staticflickr.com/136/317343650_bcd1ba28ef_z.jpg",
+    "phone_xywh_px": [
+      [
+        247.4,
+        205.21,
+        40.67,
+        47.0
+      ],
+      [
+        156.87,
+        171.04,
+        46.59,
+        60.65
+      ]
+    ]
+  },
+  "000000542776.jpg": {
+    "sha256": "59dcf7d3a7ad03696cc93c680e6fbbb721656b51b27ec8c07f1c8aa36d677c3d",
+    "subset": "book",
+    "license_id": 3,
+    "source": "http://farm8.staticflickr.com/7356/9478179406_373cd5c753_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000551439.jpg": {
+    "sha256": "45a04c7706b2532b8ef9132240263ee15ee71e3b2fefa8b8c031f96a361d9fa5",
+    "subset": "book",
+    "license_id": 6,
+    "source": "http://farm4.staticflickr.com/3249/3113939181_e7ca0d0198_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000578545.jpg": {
+    "sha256": "3b1e4dc0f5d15f4d74b3d2926e15d80e996a7e6fb4302808bbf7ba84213e0d2e",
+    "subset": "book",
+    "license_id": 1,
+    "source": "http://farm8.staticflickr.com/7165/6790593405_88e4050767_z.jpg",
+    "phone_xywh_px": []
+  },
+  "000000579655.jpg": {
+    "sha256": "ffaf1ae7d7343f7d6e206904c9d9e3a5f248bd4225a18a08144d8f08d7425ad4",
+    "subset": "phone",
+    "license_id": 1,
+    "source": "http://farm4.staticflickr.com/3094/2748124383_5ce580ce58_z.jpg",
+    "phone_xywh_px": [
+      [
+        279.11,
+        168.02,
+        56.41,
+        106.83
+      ]
+    ]
+  },
+  "woman_hands.jpg": {
+    "sha256": "70cbeb38e198c9862202e0979c21a99b40ca980d3e7b250176c85b1636a40f12",
+    "source": "https://storage.googleapis.com/mediapipe-assets/woman_hands.jpg",
+    "subset": "portrait"
+  },
+  "portrait.jpg": {
+    "sha256": "a6f11efaa834706db23f275b6115058fa87fc7f14362681e6abe14e82749de3e",
+    "source": "https://storage.googleapis.com/mediapipe-assets/portrait.jpg",
+    "subset": "portrait"
+  },
+  "phone-usage.mp4": {
+    "sha256": "cd517730eb1369a7e07cbe7e53880aaf281c28fa15d6b4d31ccb66891cea4037",
+    "source": "https://raw.githubusercontent.com/kirti-kshirsagar/phone-usage-det/a9bfef7700eda10c2a21973a2961ec1f17a8c8f3/sample_data/demo.mp4",
+    "subset": "clip"
+  },
+  "desksense.mp4": {
+    "sha256": "dc8088c0d96deb471594e4da34c46987f623492c66dd0416724f0acb705231a7",
+    "source": "https://raw.githubusercontent.com/ShadmanSakibRahman/DeskSense/d93b919ddc51375b4fcdd087bbeb96cf9ba6b0f4/demo/desksense-demo.mp4",
+    "subset": "clip"
+  },
+  "000000005060.jpg": {
+    "sha256": "5d3d8315695f7c718b649c06afe32c792bcce9d4a97f544fc1ba19bc592d8cd3",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2672/3715883304_5de874dc13_z.jpg",
+    "phone_xywh_px": [
+      [
+        231.04,
+        370.54,
+        11.67,
+        18.85
+      ]
+    ]
+  },
+  "000000050811.jpg": {
+    "sha256": "c69067b49ec7f1f07045130495c56fd29da44178965a33861b51a503a041acfa",
+    "subset": "phone_small",
+    "license_id": 5,
+    "source": "http://farm9.staticflickr.com/8328/8133371246_ae679ac932_z.jpg",
+    "phone_xywh_px": [
+      [
+        9.31,
+        473.02,
+        45.83,
+        26.67
+      ]
+    ]
+  },
+  "000000073153.jpg": {
+    "sha256": "e990a24059a6953a273e24c5cdd40fb3db9bb3903172750844ef3831be8bb35f",
+    "subset": "phone_small",
+    "license_id": 3,
+    "source": "http://farm4.staticflickr.com/3191/2591407061_32ab78b701_z.jpg",
+    "phone_xywh_px": [
+      [
+        341.92,
+        109.77,
+        13.64,
+        16.57
+      ]
+    ]
+  },
+  "000000117197.jpg": {
+    "sha256": "fc504bd2e9215a5602428db2a642e3baa5e30920a57474dd3b27a21dd0b0f239",
+    "subset": "phone_small",
+    "license_id": 3,
+    "source": "http://farm6.staticflickr.com/5308/5597908661_862590802b_z.jpg",
+    "phone_xywh_px": [
+      [
+        448.75,
+        156.93,
+        17.05,
+        11.4
+      ]
+    ]
+  },
+  "000000144333.jpg": {
+    "sha256": "7acabef5186a84189013c5fc859fe9e76f9507a00b20dc758d3e916d16a0f96c",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm5.staticflickr.com/4134/4782858440_3885462451_z.jpg",
+    "phone_xywh_px": [
+      [
+        186.23,
+        195.1,
+        16.22,
+        38.49
+      ]
+    ]
+  },
+  "000000176606.jpg": {
+    "sha256": "f04bdd313c6a9d75b3cc70d37191a99ac0bd1097eec19cee5094990bef49ea82",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm9.staticflickr.com/8293/7747168158_e56e2cd2c6_z.jpg",
+    "phone_xywh_px": [
+      [
+        28.73,
+        250.04,
+        8.64,
+        6.48
+      ]
+    ]
+  },
+  "000000222118.jpg": {
+    "sha256": "08359f1eb5dd2c5779b22aded4d4425934ee7d78574bc3a9a6d887b4a1716e2e",
+    "subset": "phone_small",
+    "license_id": 3,
+    "source": "http://farm5.staticflickr.com/4021/4410946215_0ff4473414_z.jpg",
+    "phone_xywh_px": [
+      [
+        246.76,
+        197.6,
+        5.01,
+        13.37
+      ]
+    ]
+  },
+  "000000250127.jpg": {
+    "sha256": "8a186d508baef34fe30bcf8ed1e800adcaad7959a95f83dcf5db5a5e132fbbff",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm9.staticflickr.com/8479/8236713500_79db43fcf2_z.jpg",
+    "phone_xywh_px": [
+      [
+        326.51,
+        287.45,
+        16.21,
+        15.0
+      ]
+    ]
+  },
+  "000000261318.jpg": {
+    "sha256": "ffd34ec019d2fc9f168d03da88c9fd48230d266afaa79cce9222b33e55aa7116",
+    "subset": "phone_small",
+    "license_id": 2,
+    "source": "http://farm1.staticflickr.com/59/206742579_e293a53d9f_z.jpg",
+    "phone_xywh_px": [
+      [
+        172.4,
+        218.48,
+        27.68,
+        45.69
+      ]
+    ]
+  },
+  "000000273420.jpg": {
+    "sha256": "0ffe8967a9050226882557ab0ded3a4349b254d9ce6b3517f72580e791a7aae4",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/108/363783376_0b170b1135_z.jpg",
+    "phone_xywh_px": [
+      [
+        190.51,
+        126.18,
+        11.95,
+        20.04
+      ]
+    ]
+  },
+  "000000281414.jpg": {
+    "sha256": "642feaee715a26cb9d4ddc8d3e5dc1bcfadb9ddb3cbfe282f021b8fff830ea53",
+    "subset": "phone_small",
+    "license_id": 3,
+    "source": "http://farm6.staticflickr.com/5105/5597870429_3cb9b03414_z.jpg",
+    "phone_xywh_px": [
+      [
+        200.06,
+        249.56,
+        30.7,
+        12.58
+      ]
+    ]
+  },
+  "000000325838.jpg": {
+    "sha256": "2753bdbf9c6240d1b6a640aa79276132fb3e52a20df86091813377df38cb788b",
+    "subset": "phone_small",
+    "license_id": 4,
+    "source": "http://farm3.staticflickr.com/2247/3539996132_28696cbbf5_z.jpg",
+    "phone_xywh_px": [
+      [
+        543.62,
+        243.1,
+        20.42,
+        14.71
+      ]
+    ]
+  },
+  "000000340894.jpg": {
+    "sha256": "3e3b877390b6f0cf1873444eae7912dea498ea6515ee60bd0a2fa6b7d5fc52fa",
+    "subset": "phone_small",
+    "license_id": 4,
+    "source": "http://farm1.staticflickr.com/63/198876231_494acc23d1_z.jpg",
+    "phone_xywh_px": [
+      [
+        385.73,
+        294.66,
+        39.39,
+        19.53
+      ]
+    ]
+  },
+  "000000346968.jpg": {
+    "sha256": "ae8123cc4ce23a0949e165be5e1577e11354f0ff20f9d0c0963cb8ab8e2b65db",
+    "subset": "phone_small",
+    "license_id": 5,
+    "source": "http://farm8.staticflickr.com/7309/9970559874_9a86b357a1_z.jpg",
+    "phone_xywh_px": [
+      [
+        368.4,
+        222.01,
+        22.8,
+        35.08
+      ]
+    ]
+  },
+  "000000383289.jpg": {
+    "sha256": "9c7f2b70986170f34a0ebb5cef888628b93bc044391578553205041cb81b042f",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm9.staticflickr.com/8038/7905622718_dde8336e49_z.jpg",
+    "phone_xywh_px": [
+      [
+        412.99,
+        76.05,
+        36.97,
+        27.4
+      ]
+    ]
+  },
+  "000000384808.jpg": {
+    "sha256": "1b3937ffc36b95c29ff8d9fb6fe3b4ee7157b299f225dfb7214f452c63854fe1",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm1.staticflickr.com/12/14446615_a56e2212e1_z.jpg",
+    "phone_xywh_px": [
+      [
+        278.23,
+        85.46,
+        14.96,
+        31.67
+      ]
+    ]
+  },
+  "000000454404.jpg": {
+    "sha256": "a121507ec325b75c60dd47842482d0981086f4e5aa5c19325c07b2cc8811945c",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm8.staticflickr.com/7074/7277507016_3336345faa_z.jpg",
+    "phone_xywh_px": [
+      [
+        264.7,
+        182.11,
+        33.48,
+        26.75
+      ]
+    ]
+  },
+  "000000527427.jpg": {
+    "sha256": "c5e3f3f5bbd1990de2cae0d0a81e50a09db5963eb79c609b925959eb84a183ab",
+    "subset": "phone_small",
+    "license_id": 4,
+    "source": "http://farm4.staticflickr.com/3564/3470619108_19b4bd67d1_z.jpg",
+    "phone_xywh_px": [
+      [
+        510.04,
+        225.92,
+        17.65,
+        25.15
+      ]
+    ]
+  },
+  "000000547336.jpg": {
+    "sha256": "d89167b4015b2ffb42d4bccabc87fed2de0ca2721f96140fb451b31a52ff9982",
+    "subset": "phone_small",
+    "license_id": 4,
+    "source": "http://farm6.staticflickr.com/5291/5495465828_fb0bf27878_z.jpg",
+    "phone_xywh_px": [
+      [
+        171.03,
+        428.4,
+        37.02,
+        32.95
+      ]
+    ]
+  },
+  "000000560911.jpg": {
+    "sha256": "4ae9b7ef1c72aeaade768fcc83c419dfafa344d5c39be721453c13d669aa8529",
+    "subset": "phone_small",
+    "license_id": 1,
+    "source": "http://farm3.staticflickr.com/2140/2157319947_88505fcfe3_z.jpg",
+    "phone_xywh_px": [
+      [
+        227.76,
+        126.1,
+        23.32,
+        20.67
+      ]
+    ]
+  },
+  "000000564091.jpg": {
+    "sha256": "4c4e7f97fbf0f9695f38cd52dc58c7a6f8abb227a0b59695894e254c4852a373",
+    "subset": "phone_small",
+    "license_id": 5,
+    "source": "http://farm4.staticflickr.com/3271/2587900333_8f616f59a9_z.jpg",
+    "phone_xywh_px": [
+      [
+        223.71,
+        62.4,
+        22.5,
+        12.05
+      ],
+      [
+        219.99,
+        55.05,
+        30.34,
+        36.52
+      ]
+    ]
+  },
+  "000000581317.jpg": {
+    "sha256": "d66235d037ab2a91917cc74efa41a7acc182904f605bc55f64d6a8df27bc8f66",
+    "subset": "phone_small",
+    "license_id": 5,
+    "source": "http://farm1.staticflickr.com/14/19721466_b561e5955f_z.jpg",
+    "phone_xywh_px": [
+      [
+        406.82,
+        142.23,
+        21.43,
+        36.25
+      ]
+    ]
+  },
+  "interview.mp4": {
+    "sha256": "4f66d0ad8c1c341e446934f59cb9038ea5815aa0203c3dd21105cb4088c34d9a",
+    "source": "https://raw.githubusercontent.com/milan79928/Mobile-Phone-Detection/f9e1e5d8eec8fbe1ff9725e5cac1f35446f2608a/test_videos/interview.mp4",
+    "subset": "clip"
+  },
+  "focus-desk.mp4": {
+    "sha256": "4782003e5b6e187d33f4f69e7d66243b3411db61e2dad399acb68b7065155e70",
+    "source": "https://raw.githubusercontent.com/RohitN22595/Start-Focus-Desk/1e327f40c6af8f291df3e24320fcf844b306033d/docs/focus-desk-demo.mp4",
+    "subset": "clip",
+    "roi_xywh": [
+      46,
+      550,
+      676,
+      506
+    ]
+  },
+  "generated-opener.mp4": {
+    "sha256": "50268a3f7dd03744c251b0071e31cbbfdf71d636fb98fa8d8f1848d29d0fc4ea",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/opener.mp4",
+    "subset": "generated"
+  },
+  "generated-talking.mp4": {
+    "sha256": "14c2d69b4748d654a67ab4c876c5897fe50e5098b4a50c36f4482d86534a90a8",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/talking.mp4",
+    "subset": "generated"
+  },
+  "generated-mirror.mp4": {
+    "sha256": "4a2916013b8683dc72e7e4ec1b88fbb134817e5766d3650306bbde93a9425578",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/mirror.mp4",
+    "subset": "generated"
+  },
+  "generated-phone.mp4": {
+    "sha256": "6fef2c2df50ba9e108783c24fc88f49267f4954ff9c6ff9267104c73e9f70253",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/phone.mp4",
+    "subset": "generated"
+  },
+  "generated-drowsy.mp4": {
+    "sha256": "516963626bff5c78e278a251cf98d8272aaa67248381ca0943434d22bf51a231",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/drowsy.mp4",
+    "subset": "generated"
+  },
+  "generated-lookaway.mp4": {
+    "sha256": "08b74c9708bcea8c8cc689fbab37991992a181f95aa60228b4a95c91c370b1d4",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/lookaway.mp4",
+    "subset": "generated"
+  },
+  "generated-yawn.mp4": {
+    "sha256": "2a1fd9d85a53def8c0e79aac09a824bc63f522f07009e6f4f52b29cf58adbfb0",
+    "source": "https://raw.githubusercontent.com/iice257/driver-monitor/23a5ddf5a2b77fedcc73a2dc9dc42430e919a766/samples/yawn.mp4",
+    "subset": "generated"
+  }
+}

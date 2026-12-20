@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1236" viewBox="0 0 1440 1236" role="img" aria-labelledby="title description">
+  <title id="title">留白 · 软件架构 · D6 / 2026-12-20 / R003</title>
+  <desc id="description">Web 和 Tk 两个本机入口复用会话规则。Web 的按键说话与中文播报在本机运行。本地感知提供事件，日常进度存入 SQLite。Web 可单次授权文字复核，最终由本机会话决定是否询问。</desc>
+  <defs>
+    <style>
+      text {font-family:"Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC","PingFang SC",sans-serif;fill:#19243d}
+      .heading{font-size:36px;font-weight:700}
+      .label{font-size:25px;font-weight:700}
+      .body{font-size:20px;fill:#40516c}
+      .minor{font-size:18px;fill:#576982}
+      .ident{font-family:Consolas,"Cascadia Mono",monospace;font-size:19px;fill:#4c5f81}
+      .white{fill:white}
+      .teal{fill:#067568}
+      .amber{fill:#965211}
+      .strong{font-weight:700}
+      .edge{font-size:18px;font-weight:600;text-anchor:middle;fill:#3b527c}
+      .optional{fill:#955005}
+      .wire,.wireOpt{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+      .wire{stroke:#526990;marker-end:url(#arrow)}
+      .wireOpt{stroke:#bd711c;stroke-dasharray:7 6;marker-end:url(#arrowOpt)}
+      .lineIcon{fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L11 5 0 10Z" fill="#526990"/>
+    </marker>
+    <marker id="arrowOpt" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L11 5 0 10Z" fill="#bd711c"/>
+    </marker>
+  </defs>
+  <rect width="1440" height="1236" rx="22" fill="#f7f9fd"/>
+  <g transform="translate(52 33) scale(1.55)">
+    <rect width="32" height="32" rx="7" fill="#2444ce"/>
+    <g fill="white"><rect x="8" y="10.5" width="4" height="8" rx="2"/><rect x="20" y="10.5" width="4" height="8" rx="2"/></g>
+    <path d="M13 21q3 2.7 6 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  </g>
+  <text x="122" y="71" class="heading">留白 · 软件架构</text>
+  <path class="wire" d="M602 60H655"/>
+  <text x="670" y="67" class="body">本机处理</text>
+  <path class="wireOpt" d="M795 60H848"/>
+  <text x="863" y="67" class="body">按次授权复核</text>
+  <rect x="1030" y="35" width="358" height="48" rx="11" fill="#e8edff"/>
+  <text x="1209" y="67" font-size="20" font-weight="700" text-anchor="middle" style="fill:#2444ce">D6 / 2026-12-20 / R003</text>
+  <path d="M52 110H1388 M52 1166H1388" stroke="#d2dcec" stroke-width="1.5"/>
+  <g id="Voice">
+    <rect x="52" y="138" width="1336" height="138" rx="16" fill="#fff" stroke="#bdcbe6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#2444ce" transform="translate(76 166) scale(1.16)">
+      <rect x="9" y="1" width="9" height="16" rx="4.5"/><path d="M4 12a9.5 9.5 0 0 0 19 0M13.5 22v4M9 26h9"/>
+    </g>
+    <text class="label" x="120" y="191">本地中文语音</text>
+    <text class="ident" x="76" y="232">Web · Voice</text>
+    <path d="M335 163V251M868 163V251" stroke="#d2dcec" stroke-width="1.5"/>
+    <text class="body strong" x="370" y="181">按键说话 · SenseVoice Small INT8</text>
+    <text class="body" x="370" y="217">就绪后最多录 8 秒，关麦后识别</text>
+    <text class="minor" x="370" y="249">音频仅留内存，模型空闲 60 秒后释放</text>
+    <text class="body strong" x="903" y="181">中文播报 · Windows 慧慧</text>
+    <text class="body" x="903" y="217">每轮默认关闭，同类至少间隔 10 分钟</text>
+    <text class="minor" x="903" y="249">收到启动回执才计 L3，试听不计入</text>
+  </g>
+  <path class="wire" d="M600 277V342"/><text class="edge" x="661" y="316">本地转写</text>
+  <path class="wire" d="M842 343V278"/><text class="edge" x="772" y="316">按键与播报</text>
+  <g transform="translate(0 204)">
+  <!-- 入口与控制器 -->
+  <g id="Web">
+    <rect x="52" y="140" width="356" height="138" rx="16" fill="#fff" stroke="#bdcbe6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#2444ce" transform="translate(76 164) scale(1.16)">
+      <rect x="1" y="2" width="24" height="20" rx="3"/><path d="M1 9H25 M5 5.6h.5m3 0H9"/>
+    </g>
+    <text class="label" x="120" y="189">浏览器工作台</text>
+    <text x="76" y="224" class="ident">web.cmd · 127.0.0.1</text>
+    <text class="body" x="76" y="256">任务、设备授权与决策记录</text>
+  </g>
+  <g id="Owner">
+    <rect x="540" y="140" width="360" height="138" rx="16" fill="#fff" stroke="#bdcbe6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#2444ce" transform="translate(564 164) scale(1.15)">
+      <rect x="1" y="2" width="24" height="9" rx="2"/><rect x="1" y="15" width="24" height="9" rx="2"/>
+      <path d="M6 6.5h1M6 19.5h1M13 6.5h7M13 19.5h7"/>
+    </g>
+    <text x="608" y="189" class="label">Web 控制器</text>
+    <text x="564" y="224" class="ident">HTTP · Bridge · Controller</text>
+    <text class="body" x="564" y="256">业务线程统一调度与发布状态</text>
+  </g>
+  <g id="Tk">
+    <rect x="1032" y="140" width="356" height="138" rx="16" fill="#fff" stroke="#bdcbe6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#2444ce" transform="translate(1056 163) scale(1.16)">
+      <rect x="1" y="2" width="24" height="16.5" rx="2.4"/><path d="M13 19v5m-6 0h12M5 6l4 3.5L5 13m7 0h6"/>
+    </g>
+    <text x="1100" y="189" class="label">Tk 桌面窗口</text>
+    <text x="1056" y="224" class="ident">start.cmd · Window</text>
+    <text class="body" x="1056" y="256">独立会话，复用本地规则</text>
+  </g>
+  <g id="front-links">
+    <path class="wire" d="M409 192H538"/><text class="edge" x="474" y="178">HTTP 指令</text>
+    <path class="wire" d="M539 248H410"/><text class="edge" x="474" y="234">SSE 与预览</text>
+    <path class="wire" d="M618 279V388"/><text class="edge" x="678" y="342">驱动会话</text>
+    <path class="wire" d="M1210 279V310Q1210 322 1198 322H834Q822 322 822 334V388"/>
+    <text class="edge" x="992" y="311">直接调用</text>
+  </g>
+  <!-- 本机感知 -->
+  <g id="Vision">
+    <rect x="52" y="390" width="356" height="130" rx="16" fill="#f0fbf9" stroke="#9acfc6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#067568" transform="translate(76 413) scale(1.16)">
+      <path d="M2 8V3h6m10 0h6v5m0 9v6h-6M8 23H2v-6"/><circle cx="13" cy="13" r="5.4"/>
+    </g>
+    <text class="label teal" x="120" y="438">视觉子进程</text>
+    <text class="body" x="76" y="472">MediaPipe  ·  YOLOX-Tiny</text>
+    <text class="minor" x="76" y="500">人脸、手部与物体检测</text>
+  </g>
+  <g id="Events">
+    <rect x="52" y="588" width="356" height="141" rx="16" fill="#f0fbf9" stroke="#9acfc6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#067568" transform="translate(76 612) scale(1.16)">
+      <path d="M1 13h5l4-10 6 20 4-10h5"/>
+    </g>
+    <text class="label teal" x="120" y="637">感知与事件</text>
+    <text class="ident" x="76" y="672">Sensors · Tracker</text>
+    <text class="body" x="76" y="705">识别持续持机、放回与遮挡</text>
+  </g>
+  <g id="Win">
+    <rect x="52" y="797" width="356" height="132" rx="16" fill="#f0fbf9" stroke="#9acfc6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#067568" transform="translate(76 819) scale(1.16)">
+      <circle cx="13" cy="13" r="10.5"/><path d="M13 7v6l4 2"/>
+    </g>
+    <text x="120" y="844" class="label teal">Windows 活动</text>
+    <text class="body" x="76" y="880">空闲与前台应用大类</text>
+    <text class="minor" x="76" y="909">独立授权，默认关闭</text>
+  </g>
+  <g id="event-links">
+    <path class="wire" d="M146 521V586"/><text class="edge" x="227" y="561">Frame 特征</text>
+    <path class="wire" d="M146 796V731"/><text class="edge" x="227" y="770">活动变化</text>
+    <path class="wire" d="M409 659H538"/><text class="edge" x="474" y="644">观测事件</text>
+  </g>
+  <!-- 本地规则与存储 -->
+  <g id="Core">
+    <rect x="540" y="390" width="360" height="339" rx="18" fill="#2444ce"/>
+    <g class="lineIcon" stroke="#fff" transform="translate(567 420) scale(1.28)">
+      <path d="M13 2l10 4v6c0 6-6 10-10 12C9 22 3 18 3 12V6Z"/><path d="M8 13l3.5 3.5L18 10"/>
+    </g>
+    <text class="white strong" font-size="29" x="616" y="448">会话决策</text>
+    <text class="ident" x="873" y="447" text-anchor="end" style="fill:#d6deff">Session</text>
+    <path d="M568 472H872M568 646H872" stroke="#637be8" stroke-width="1.4"/>
+    <text class="white" x="568" y="515" font-size="21">检查许可、勿扰与证据</text>
+    <text x="568" y="562" font-size="21" class="white">许可有效时保持安静</text>
+    <text x="568" y="609" font-size="21" class="white">持机满 10 秒才考虑询问</text>
+    <text x="720" y="696" text-anchor="middle" font-size="23" font-weight="700" class="white">由本机决定是否打扰</text>
+  </g>
+  <g id="Book">
+    <rect x="540" y="797" width="360" height="132" rx="16" fill="#fff" stroke="#bdcbe6" stroke-width="2"/>
+    <g class="lineIcon" stroke="#2444ce" transform="translate(564 819) scale(1.16)">
+      <ellipse cx="13" cy="5" rx="10" ry="3.5"/><path d="M3 5v15c0 5 20 5 20 0V5M3 12.5c0 5 20 5 20 0"/>
+    </g>
+    <text x="608" y="844" class="label">进度与偏好</text>
+    <text class="ident" x="564" y="880">Notebook · SQLite</text>
+    <text class="minor" x="564" y="909">确认后保存，模拟回放用内存</text>
+  </g>
+  <path class="wire" d="M654 730V795"/><text class="edge" x="731" y="770">按需读写</text>
+  <!-- Web 选配的文字复核 -->
+  <g id="Channel">
+    <rect x="1032" y="390" width="356" height="304" rx="16" fill="#fff" stroke="#e8bd87" stroke-width="2"/>
+    <g class="lineIcon" stroke="#a55a08" transform="translate(1056 416) scale(1.16)">
+      <path d="M3 15a10 10 0 0 0 18 4l2-4m0 0v7m0-7h-7M23 11A10 10 0 0 0 5 7L3 11m0 0V4m0 7h7"/>
+    </g>
+    <text x="1100" y="441" class="label amber">异步复核</text>
+    <rect x="1243" y="411" width="123" height="38" rx="10" fill="#fff0dc"/>
+    <text x="1304.5" y="437" text-anchor="middle" class="minor amber strong">Web 可选</text>
+    <text class="ident" x="1056" y="490">ModelChannel</text>
+    <text class="body" x="1056" y="524">每次授权只复核一个事件</text>
+    <path d="M1056 549H1364" stroke="#ead7bf" stroke-width="1.5"/>
+    <text class="ident" x="1056" y="586">ReviewGate</text>
+    <text class="body" x="1056" y="623">核对票据、时限与持机证据</text>
+    <text class="minor" x="1056" y="662">撤权或超时后丢弃旧结果</text>
+  </g>
+  <g id="Map">
+    <rect x="1032" y="797" width="356" height="132" rx="16" fill="#fff4e4" stroke="#dfa056" stroke-width="2"/>
+    <g class="lineIcon" stroke="#a55a08" transform="translate(1056 818) scale(1.18)">
+      <path d="M7 21a6 6 0 0 1-1-12 8 8 0 0 1 15 2 5 5 0 0 1-1 10Z"/>
+    </g>
+    <text x="1100" y="844" font-size="23" class="strong amber">MiniCPM-V-4.7-1B</text>
+    <text class="body" x="1056" y="880">面壁 MAP · 云端文字复核</text>
+    <text class="minor" x="1056" y="909">不接收画面、任务标题或笔记</text>
+  </g>
+  <g id="review-links">
+    <path class="wireOpt" d="M901 499H1030"/><text class="edge optional" x="966" y="484">待复核事件</text>
+    <path class="wireOpt" d="M1031 621H902"/><text class="edge optional" x="966" y="606">校验建议</text>
+    <path class="wireOpt" d="M1061 695V795"/><text class="edge optional" x="1136" y="752">约定与摘要</text>
+    <path class="wireOpt" d="M1358 796V696"/><text class="edge optional" x="1285" y="752">等待或询问</text>
+  </g>
+  <text x="52" y="1005" class="minor strong">运行边界</text>
+  <text x="164" y="1005" class="minor">画面只在本机处理与预览  ·  普通入口默认离线  ·  仅面壁 MAP 服务位于云端</text>
+  <text x="1388" y="1005" text-anchor="end" class="ident">v0.4.0</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "A",
+    "filename": "A.jpg",
+    "source_url": "https://pxhere.com/en/photo/109549",
+    "image_url": "https://c.pxhere.com/photos/fa/ff/laptop_desk_iphone_pen_hand-109549.jpg!d",
+    "author": "CC0-Photographers",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 1200,
+    "height": 800,
+    "sha256": "c7a0deadf7fa0d99bc6bf7f8d4c12152474f5821719cb8380c88a93776945347"
+  },
+  {
+    "id": "B",
+    "filename": "B.jpg",
+    "source_url": "https://pxhere.com/en/photo/917004",
+    "image_url": "https://c.pxhere.com/photos/ba/a7/apple_coffee_computer_cup_desk_devices_hands_iphone-917004.jpg!d",
+    "author": "CC0-Photographers",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 1200,
+    "height": 800,
+    "sha256": "c1faa87251b47b98b84c04c492c621ecb0ebe03be40e324f31ed562c98145f20"
+  }
+]

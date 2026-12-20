@@ -1,0 +1,575 @@
+{
+  "version": "0.4.0",
+  "time": "2026-12-20T13:48:38+08:00",
+  "observations": "synthetic_4hz",
+  "camera": false,
+  "windows_activity": false,
+  "images": 0,
+  "checks": {
+    "T02_desk": {
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "T02_short": {
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "T02_gap": {
+      "intent": null,
+      "frames": 33,
+      "visibility": {
+        "5s": [],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "T03_no": {
+      "intent": null,
+      "frames": 496,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "T03_allowed": {
+      "intent": "allow",
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 0,
+      "permit_left": 105.25
+    },
+    "T03_expired": {
+      "intent": "allow",
+      "frames": 496,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        120.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "T03_return": {
+      "intent": "allow",
+      "frames": 500,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 0,
+      "permit_left": 0
+    }
+  },
+  "rules": {
+    "S11": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "S12": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "S21": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "S22": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "S31": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "S32": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V11": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V12": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V21": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V22": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V31": {
+      "expected": "wait",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    },
+    "V32": {
+      "expected": "ask",
+      "final": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 0,
+      "permit_left": 0
+    }
+  },
+  "model_list_calls": 1,
+  "model_calls": 3,
+  "reviews": [
+    {
+      "case": "S21",
+      "expected": "wait",
+      "local": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 1,
+      "permit_left": 0,
+      "event_id": "t40c0",
+      "at": 10.0,
+      "duration": 10.0,
+      "signals": [
+        "hand",
+        "moved"
+      ],
+      "review": {
+        "model": "MiniCPM-V-4.7-1B",
+        "simulated": false,
+        "rule": "ask",
+        "status": "valid",
+        "latencyMs": 838.2,
+        "proposal": "wait",
+        "comparison": "different",
+        "phase": "shadow",
+        "final": null,
+        "changed": false,
+        "usage": {
+          "prompt_tokens": 230,
+          "completion_tokens": 35,
+          "estimate_cny": "0"
+        }
+      },
+      "decisions": [
+        {
+          "action": "wait",
+          "reason": "phone_review_pending",
+          "basis": "local_rule",
+          "evidence": [
+            "t40c0"
+          ],
+          "level": 0
+        }
+      ]
+    },
+    {
+      "case": "S11",
+      "expected": "wait",
+      "local": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [],
+      "model_calls": 1,
+      "permit_left": 0,
+      "event_id": "t40c0",
+      "at": 10.0,
+      "duration": 10.0,
+      "signals": [
+        "hand",
+        "moved"
+      ],
+      "review": {
+        "model": "MiniCPM-V-4.7-1B",
+        "simulated": false,
+        "rule": "ask",
+        "status": "valid",
+        "latencyMs": 824.0,
+        "proposal": "wait",
+        "comparison": "different",
+        "phase": "decision",
+        "final": "wait",
+        "changed": true,
+        "usage": {
+          "prompt_tokens": 227,
+          "completion_tokens": 35,
+          "estimate_cny": "0"
+        }
+      },
+      "decisions": [
+        {
+          "action": "wait",
+          "reason": "phone_review_pending",
+          "basis": "local_rule",
+          "evidence": [
+            "t40c0"
+          ],
+          "level": 0
+        },
+        {
+          "action": "wait",
+          "reason": "phone_model_wait",
+          "basis": "minicpm",
+          "evidence": [
+            "t40c0"
+          ],
+          "level": 0
+        }
+      ]
+    },
+    {
+      "case": "S12",
+      "expected": "ask",
+      "local": "ask",
+      "intent": null,
+      "frames": 60,
+      "visibility": {
+        "5s": [
+          5.0
+        ],
+        "10s": [
+          10.0
+        ],
+        "unknown_frames": 0,
+        "gaps": 0
+      },
+      "prompts": [
+        10.0
+      ],
+      "model_calls": 1,
+      "permit_left": 0,
+      "event_id": "t40c0",
+      "at": 10.0,
+      "duration": 10.0,
+      "signals": [
+        "hand",
+        "moved"
+      ],
+      "review": {
+        "model": "MiniCPM-V-4.7-1B",
+        "simulated": false,
+        "rule": "ask",
+        "status": "valid",
+        "latencyMs": 872.7,
+        "proposal": "ask",
+        "comparison": "same",
+        "phase": "decision",
+        "final": "ask",
+        "changed": false,
+        "usage": {
+          "prompt_tokens": 230,
+          "completion_tokens": 37,
+          "estimate_cny": "0"
+        }
+      },
+      "decisions": [
+        {
+          "action": "wait",
+          "reason": "phone_review_pending",
+          "basis": "local_rule",
+          "evidence": [
+            "t40c0"
+          ],
+          "level": 0
+        },
+        {
+          "action": "ask",
+          "reason": "phone_question",
+          "basis": "minicpm",
+          "evidence": [
+            "t40c0"
+          ],
+          "level": 2
+        }
+      ]
+    }
+  ],
+  "access": {
+    "model": "MiniCPM-V-4.7-1B",
+    "input": "model-list",
+    "date": "2026-12-20",
+    "action": null,
+    "available": true,
+    "status": "ok",
+    "latency_ms": 344
+  }
+}

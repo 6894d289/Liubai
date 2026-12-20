@@ -1,0 +1,42 @@
+2026-12-20   Windows   .venv   D5 离线回归
+以下摘录 D5 相关用例及两套完整测试的汇总。三条命令均退出 0。
+python -X utf8 -m unittest discover
+test_429_blocks_all_clients_and_40_call_cap_includes_discovery (tests.test_d5.D5Tests.test_429_blocks_all_clients_and_40_call_cap_includes_discovery) ... ok
+test_fail_closed_on_missing_model_and_bad_reply (tests.test_d5.D5Tests.test_fail_closed_on_missing_model_and_bad_reply) ... ok
+test_invalid_or_unavailable_is_not_a_model_wait (tests.test_d5.D5Tests.test_invalid_or_unavailable_is_not_a_model_wait) ... ok
+test_never_infer_consent_or_price_and_never_send_media (tests.test_d5.D5Tests.test_never_infer_consent_or_price_and_never_send_media) ... ok
+test_revoke_pause_return_timeout_lost_and_replayed_event (tests.test_d5.D5Tests.test_revoke_pause_return_timeout_lost_and_replayed_event) ... ok
+test_same_grip_authorization_and_early_return (tests.test_d5.D5Tests.test_same_grip_authorization_and_early_return) ... ok
+test_same_hold_refresh_is_not_a_new_request (tests.test_d5.D5Tests.test_same_hold_refresh_is_not_a_new_request) ... ok
+test_session_cap_and_new_session_reset (tests.test_d5.D5Tests.test_session_cap_and_new_session_reset) ... ok
+test_shadow_then_two_actions_and_quota (tests.test_d5.D5Tests.test_shadow_then_two_actions_and_quota) ... ok
+test_valid_permit_and_regular_demo_never_dispatch_live (tests.test_d5.D5Tests.test_valid_permit_and_regular_demo_never_dispatch_live) ... ok
+test_authorization (tests.test_map_probe.TestMapProbe.test_authorization) ... ok
+test_budget_reserved_even_if_bad_json (tests.test_map_probe.TestMapProbe.test_budget_reserved_even_if_bad_json) ... ok
+test_offline_synthetic_reply (tests.test_map_probe.TestMapProbe.test_offline_synthetic_reply) ... ok
+test_timeout_disconnect_and_429 (tests.test_map_probe.TestMapProbe.test_timeout_disconnect_and_429) ... ok
+test_accept_once (tests.test_review_gate.ReviewGateTest.test_accept_once) ... ok
+test_mismatched_and_malformed (tests.test_review_gate.ReviewGateTest.test_mismatched_and_malformed) ... ok
+test_revision_session_and_deadline (tests.test_review_gate.ReviewGateTest.test_revision_session_and_deadline) ... ok
+test_stale_answer_does_not_cancel_new_request (tests.test_review_gate.ReviewGateTest.test_stale_answer_does_not_cancel_new_request) ... ok
+Ran 88 tests in 1.875s
+OK
+python -X utf8 -m unittest discover -s tests/web
+test_modals_device_consent_and_record_rendering (test_client.OfflineClientTests.test_modals_device_consent_and_record_rendering) ... ok
+test_bad_media_timing_fails_closed (test_controller.ControllerTests.test_bad_media_timing_fails_closed) ... ok
+test_first_missing_frame_or_queued_revocation_beats_returning_ask (test_controller.ControllerTests.test_first_missing_frame_or_queued_revocation_beats_returning_ask) ... ok
+test_grant_lost_on_stop_pause_and_explicit_revoke (test_controller.ControllerTests.test_grant_lost_on_stop_pause_and_explicit_revoke) ... ok
+test_one_grip_text_consent_with_software_feed_and_worker (test_controller.ControllerTests.test_one_grip_text_consent_with_software_feed_and_worker) ... ok
+test_t04_think_and_error (test_controller.ControllerTests.test_t04_think_and_error) ... ok
+test_automatic_offline_triage_publishes_only_after_gate_and_owner_poll (test_model_channel.ChannelTests.test_automatic_offline_triage_publishes_only_after_gate_and_owner_poll) ... ok
+test_denied_unreliable_and_unapproved_inputs_stay_local (test_model_channel.ChannelTests.test_denied_unreliable_and_unapproved_inputs_stay_local) ... ok
+test_expired_revoked_and_replaced_tickets_cannot_publish (test_model_channel.ChannelTests.test_expired_revoked_and_replaced_tickets_cannot_publish) ... ok
+test_failures_only_report_safe_status (test_model_channel.ChannelTests.test_failures_only_report_safe_status) ... ok
+test_owner_handles_pause_and_reset_while_worker_is_blocked (test_model_channel.ChannelTests.test_owner_handles_pause_and_reset_while_worker_is_blocked) ... ok
+test_paper_reading_is_approved_single_use_and_never_broadcast (test_model_channel.ChannelTests.test_paper_reading_is_approved_single_use_and_never_broadcast) ... ok
+test_paper_schema_and_cancel_invalidate_drafts (test_model_channel.ChannelTests.test_paper_schema_and_cancel_invalidate_drafts) ... ok
+test_d5_owner_opt_in_does_not_grant_a_review_or_start_inputs (test_transport.TransportTests.test_d5_owner_opt_in_does_not_grant_a_review_or_start_inputs) ... ok
+Ran 64 tests in 2.493s
+OK
+web.cmd --smoke
+通过 · 环回登录、模拟任务、预约、SSE、隔离存储、退出、端口释放。未访问真实设备。

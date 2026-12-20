@@ -1,0 +1,26 @@
+flowchart TB
+  Web["浏览器工作台"]
+  Owner["Web 控制器"]
+  Voice["本地中文语音"]
+  Tk["Tk 桌面窗口"]
+  Vision["视觉子进程"]
+  Win["Windows 活动"]
+  Events["感知与事件"]
+  Core["会话决策"]
+  Book["进度与偏好"]
+  Channel["异步复核"]
+  Map["MiniCPM-V-4.7-1B"]
+  Web -->|HTTP 指令| Owner
+  Owner -->|SSE 与预览| Web
+  Owner -->|按键与播报| Voice
+  Voice -->|本地转写| Owner
+  Owner -->|驱动会话| Core
+  Tk -->|直接调用| Core
+  Vision -->|Frame 特征| Events
+  Win -->|活动变化| Events
+  Events -->|观测事件| Core
+  Core -->|按需读写| Book
+  Core -.->|待复核事件| Channel
+  Channel -.->|校验建议| Core
+  Channel -.->|约定与摘要| Map
+  Map -.->|等待或询问| Channel
