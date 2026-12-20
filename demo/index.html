@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="同样拿着手机，留白什么时候等待、什么时候询问？试一次两分钟的查资料约定。模拟体验不访问设备或模型。"
+    />
+    <title>留白 · 在线交互体验</title>
+    <link rel="icon" href="./logo.svg" />
+    <link rel="stylesheet" href="./demo.css" />
+    <script defer src="./demo.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="hdr">
+          <div class="brand">
+            <svg aria-hidden="true" class="logo" viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="7" fill="#2444ce" />
+              <g fill="white">
+                <rect x="8" y="10.5" width="4" height="8" rx="2" />
+                <rect x="20" y="10.5" width="4" height="8" rx="2" />
+              </g>
+              <path
+                d="M13 21q3 2.7 6 0"
+                stroke="#fff"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                fill="none"
+              />
+            </svg>
+            <strong>留白</strong><span>智能体工作台</span>
+          </div>
+          <div class="tools">
+            <button class="online" data-a="about" title="了解交互模拟"><i class="dot"></i>交互模拟</button>
+            <i class="divider"></i>
+            <button class="ghost" data-a="reset" id="restart">重新演示</button>
+            <button class="icon" data-a="settings" title="设置" aria-label="设置" id="gear"></button>
+            <a
+              class="repo"
+              href="https://github.com/6894d289/Liubai"
+              aria-label="在 GitHub 查看留白项目"
+              target="_blank"
+              rel="noopener noreferrer"
+              >GitHub
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <path d="M4 12 12 4M4 4h8v8" />
+              </svg>
+            </a>
+          </div>
+        </div>
+        <nav id="nav" aria-label="工作台导航"></nav>
+      </div>
+    </header>
+    <main class="wrap" id="main">
+      <noscript>请启用 JavaScript 体验留白。演示使用预设画面和事件，不采集音视频。</noscript>
+    </main>
+    <dialog id="modal" aria-labelledby="mt"></dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>
