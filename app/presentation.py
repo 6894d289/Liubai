@@ -24,7 +24,8 @@ REASONS = {
     "decline":"本次不追问，不修改长期偏好", "model_wait":"模拟建议为等待",
     "review_timeout":"模拟复核超时，保持静默",
     "phone_review_pending":"持机已满 10 秒，先复核这次约定",
-    "phone_model_wait":"复核建议等待，本次不询问",
+    "phone_model_wait":"复核后保持安静，本次不询问",
+    "phone_screen":"仅屏幕预告，不升级为语音",
     "lost_hold":"未确认放回，不累计持机", "manual_priority":"以本人的报备为准"
 }
 

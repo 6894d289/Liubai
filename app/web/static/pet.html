@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>留白 · 桌面伙伴</title>
+  <link rel="stylesheet" href="./pet.css">
+  <script type="module" src="./pet.js"></script>
+</head>
+<body>
+  <main id="pet" hidden data-phase="quiet" data-persona="calm">
+    <div id="bubble" role="status"><span></span></div>
+    <button id="face" type="button" aria-label="开始对话" aria-disabled="true">
+      <svg viewBox="0 0 160 100" aria-hidden="true" fill="currentColor">
+        <defs>
+          <linearGradient id="light" x2="0" y2="1">
+            <stop stop-color="#fff"/>
+            <stop offset="1" stop-color="currentColor"/>
+          </linearGradient>
+        </defs>
+        <g id="breath">
+          <g id="gaze">
+            <g id="eyes" fill="url(#light)">
+              <rect x="40" y="24" width="20" height="32" rx="10"/>
+              <rect x="100" y="24" width="20" height="32" rx="10"/>
+            </g>
+            <g stroke="currentColor" stroke-linecap="round" fill="none">
+              <path id="smile" d="M70 67 Q80 77 90 67" stroke-width="5"/>
+              <path id="happy" d="M39 45 Q50 25 61 45 M99 45 Q110 25 121 45" stroke-width="8"/>
+              <path id="lids" d="M39 46 Q50 56 61 46 M99 46 Q110 56 121 46" stroke-width="5"/>
+              <path id="brows" d="M36 19 L51 14 M109 14 L124 19" stroke-width="4"/>
+              <path id="waves" d="M20 32 Q15 40 20 48 M12 26 Q4 40 12 54
+                                  M140 32 Q145 40 140 48 M148 26 Q156 40 148 54" stroke-width="3"/>
+            </g>
+            <ellipse id="mouth" cx="80" cy="68" rx="10" ry="11"/>
+          </g>
+        </g>
+        <g id="dots">
+          <circle cx="124" cy="12" r="3"/><circle cx="135" cy="12" r="3"/><circle cx="146" cy="12" r="3"/>
+        </g>
+      </svg>
+    </button>
+    <nav id="capsule" aria-label="伙伴控制">
+      <button id="voice" type="button" title="开始对话" aria-label="开始对话"></button>
+      <button id="dnd" type="button" title="勿扰" aria-label="勿扰" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.8 3a9.3 9.3 0 1 0 11.3 11.3A8.3 8.3 0 0 1 9.8 3Z" stroke-width="1.8"
+                stroke-linejoin="round" stroke="currentColor" fill="none"/>
+        </svg>
+      </button>
+      <button id="console" type="button" title="打开控制台" aria-label="打开控制台"></button>
+    </nav>
+  </main>
+</body>
+</html>

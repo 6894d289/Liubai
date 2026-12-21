@@ -244,7 +244,7 @@ class D5Tests(TestCase):
         self.assertFalse(ch.arm_phone(s, self.ctx, approved=True))
         self.assertEqual(self.calls, [])
 
-    def test_429_blocks_all_clients_and_40_call_cap_includes_discovery(self):
+    def test_429_blocks_all_clients_then_free_discovery_and_text_continue_after_40(self):
         def busy(key, body, **kw):
             self.calls.append(body)
             return "429", {}, "120"
@@ -253,12 +253,17 @@ class D5Tests(TestCase):
             self.client().check_model()
         self.assertEqual(self.calls, [None])
         with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM probes").fetchone()[0], 1)
             db.execute("UPDATE probes SET until=0")
             db.executemany("INSERT INTO probes VALUES (?, '0', 0, '{}')", [(today(),)]*39)
             db.commit()
-        with self.assertRaises(ValueError):
-            self.client().check_model()
-        self.assertEqual(self.calls, [None])
+            client = self.client(limit=1)
+            self.assertTrue(client.check_model()["available"])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM probes").fetchone()[0], 41)
+            self.assertEqual(client(self.input(), Event()).report["status"], "ok")
+            self.assertFalse(client(self.input(), Event()).report["sent"])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM probes").fetchone()[0], 42)
+        self.assertEqual(len(self.calls), 3)
 
     def test_invalid_or_unavailable_is_not_a_model_wait(self):
         for reply in (dict(action="suggest_break"), dict(evidence=["other"]), dict(extra=True),
@@ -271,6 +276,31 @@ class D5Tests(TestCase):
             self.assertIsNone(record["proposal"])
             self.assertEqual(record["final"], "silent")
             self.assertFalse(record["changed"] or result["prompts"])
+
+    def test_live_verified_free_review_after_ten_still_needs_one_event_grant(self):
+        s = Session(Notebook(), simulated=False)
+        self.addCleanup(s.book.close)
+        s.start(d5.TASK, allow_once=False)
+        s.enable_source("camera", True)  # Synthetic observation only.
+        client = self.client(limit=None)
+        ch = ModelChannel(ModelProvider(client, simulated=False), Event())
+        s.model_calls = 10
+        self.assertFalse(ch.arm_phone(s, self.ctx, approved=True))
+        self.assertTrue(client.check_model()["available"])
+        self.assertFalse(ch.arm_phone(s, self.ctx))
+        self.assertTrue(ch.arm_phone(s, self.ctx, approved=True))
+        s.advance(10)
+        ev = CAMERA.make(s, "phone_held", signals=("hand",), duration=10, event_id="t40c0")
+        self.assertEqual(s.observe(ev).decision.reason, "phone_review_pending")
+        ch.update(s, "free", s.now)
+        ch.worker.join(2)
+        ch.poll(s, "free", s.now)
+        self.assertEqual(s.model_calls, 11)
+        self.assertEqual(ch.records[ev.event_id]["status"], "valid")
+        self.assertFalse(ch.arm_phone(s, self.ctx, approved=True))
+        self.assertEqual(len(self.calls), 2)
+        with patch("adapters.map_api.today", return_value="2099-01-01"):
+            self.assertFalse(ch.ready)
 
     def test_session_cap_and_new_session_reset(self):
         s = simulated()

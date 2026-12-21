@@ -1,4 +1,4 @@
-"""A single-threaded, timestamp-driven policy. It knows nothing about Tk or the network."""
+"""A single-threaded, timestamp-driven policy. It knows nothing about the UI or the network."""
 from __future__ import annotations
 
 from collections import deque, Counter
@@ -6,7 +6,7 @@ from dataclasses import replace
 from math import isfinite
 from uuid import uuid4
 
-from adapters.minicpm import ReviewGate
+from adapters.minicpm import PhoneContext, ReviewGate
 from adapters.proactive import intervention_allowed
 from .contracts import Card, Decision, Entry, Execution, Feedback, Observation, SENSORS, COMMANDS, SAFE_ID
 from .notebook import Notebook, SCOPES, clean
@@ -16,6 +16,7 @@ PHONE_ALLOWANCE = 120
 THINK_TIME = 300
 FRESHNESS = 3
 RETURN_GRACE = 8
+PREVIEW_SECONDS = {"phone_question": 6, "phone_screen": 6, "permit_expired": 6, "combined_signals": 15}
 
 LABELS = {
     "head_down":"低头书写", "head_turn":"转头望窗", "reading":"阅读长文", "idle":"键鼠空闲",
@@ -54,6 +55,7 @@ class Session:
         self.book = notebook
         self.simulated = simulated
         self.review = ReviewGate()
+        self.vision_enabled = False
         self.model_calls = 0
         self.state = "idle"
         self.now = self.active_seconds = 0
@@ -77,11 +79,13 @@ class Session:
         self.seen = set()
         self.ignored = Counter()
         self.signals = deque(maxlen=20)
-        self.hint_cooldown = 0
+        self.hint_cooldown = self.quiet_returns = 0
+        self.notice = None
         self.sources_enabled = {"replay", "board_sim"} if simulated else set()
         self._reset_phone()
         self.last_review = None
         self.last_camera_at = None
+        self.camera_ttl = FRESHNESS
         self.dismissed_hold_at = None
 
     @property
@@ -98,6 +102,38 @@ class Session:
             self.quiet_until is not None and self.now < self.quiet_until)
 
     @property
+    def preview_due(self):
+        if self.current_prompt and not self.simulated:
+            when, reason = self.prompts[self.current_prompt]
+            if reason in PREVIEW_SECONDS:
+                return when + PREVIEW_SECONDS[reason]
+
+    @property
+    def previewing(self):
+        due = self.preview_due
+        return due is not None and self.now < due and not self.protected and self.reliable
+
+    @property
+    def vision_prompt(self):
+        return bool(self.vision_enabled and self.phone_review_event and self.current_prompt
+                    and self.card.kind == "phone")
+
+    def withdraw_preview(self):
+        """End the screen prompt without marking voice playback or scheduling a retry."""
+        if self.card.kind == "phone" and not self.manual_phone:
+            self.dismissed_hold_at = self.now
+            self._break_observation()
+        if self.current_prompt and self.prompts[self.current_prompt][1] == "combined_signals":
+            self.hint_cooldown = max(self.hint_cooldown, self.now + 1200)
+            self.signals.clear()
+        self.current_prompt = None
+        self.card = QUIET
+
+    def bookmark_notice(self, prefix, step):
+        text = prefix + step
+        self.notice = (self.now + 4.2, text if len(text) <= 24 else text[:23] + "…")
+
+    @property
     def phone_left(self):
         if self.phone_until is not None:
             return max(0, self.phone_until - self.now)
@@ -107,12 +143,15 @@ class Session:
         self.phone_since = self.phone_last = self.phone_until = None
         self.phone_asked = False
         self.phone_review_event = None
+        self.lost_preview_until = None
         self.manual_phone = False
 
     def _break_observation(self):
         # A sensor outage ends *evidence continuity*, not the person's permission.
         # Time can expire during an outage, but no missing frame proves a return.
         if not self.manual_phone:
+            if self.preview_due is not None and self.card.kind == "phone":
+                self.phone_asked = False  # A lost preview cannot veto a later, independent grip.
             self.phone_since = self.phone_last = None
             if self.phone_review_event and self.card.kind == "reviewing":
                 self.card = QUIET
@@ -125,9 +164,13 @@ class Session:
                 "task_version": self.task_version}
 
     def _cancel(self, *, clear_license=False):
+        self.notice = None
         self.due = self.quiet_until = None
         self.review.invalidate()
         self.signals.clear()
+        # Clearing an agreement cannot turn an already reviewed grip into a new one.
+        if self.vision_enabled and self.phone_review_event:
+            self.dismissed_hold_at = self.now
         self._reset_phone()
         self.current_prompt = None
         if clear_license:
@@ -146,7 +189,9 @@ class Session:
             if source != "windows" and not self.manual_phone:
                 self._break_observation()
             if source == "camera":
+                self.vision_enabled = False
                 self.last_camera_at = None
+                self.camera_ttl = FRESHNESS
                 self.dismissed_hold_at = None
                 self.reliable = self.present = True
                 if not self.manual_phone and (self.card.kind in {"allowed", "phone", "unknown"}
@@ -166,6 +211,7 @@ class Session:
                 self.current_prompt = None
         p = None
         if prompt:
+            self.notice = None
             p = uid()
             self.current_prompt = p
             self.prompts[p] = (self.now, reason)
@@ -191,6 +237,7 @@ class Session:
         if self.open:
             self.command("stop")
         self.review.configure(authorized=False, connected=False)
+        self.vision_enabled = False
         self.model_calls = 0
         self.last_review = None
         if not self.simulated:
@@ -207,19 +254,22 @@ class Session:
         self.session_id = uid()
         self.task_version += 1
         self.last_camera_at = None
+        self.camera_ttl = FRESHNESS
         self.dismissed_hold_at = None
         self.task, self.scope = task, scope
-        self.now = self.active_seconds = self.hint_cooldown = 0
+        self.now = self.active_seconds = self.hint_cooldown = self.quiet_returns = 0
         self.allowance = PHONE_ALLOWANCE if allow_once else 0
         self.state, self.present, self.reliable, self.dnd = "active", True, True, False
         return self._restore(self._user("start"))
 
     def _restore(self, event):
-        step = self.book.take_once(self.scope, self.task)
+        step = None if self.protected else self.book.take_once(self.scope, self.task)
         if step:
+            if not self.simulated:
+                self.bookmark_notice("上次存的档：", step)
             return self._log(event, "show_bookmark", "saved_step",
                              Card("接着上次的进度", step, "saved", "只提示这一次"))
-        return self._log(event, "silent", "work_active", QUIET)
+        return self._log(event, "silent", "returned" if event.kind == "present" else "work_active", QUIET)
 
     def advance(self, seconds):
         """Advance the manual clock or apply the actual monotonic delta. No timer thread."""
@@ -236,13 +286,20 @@ class Session:
             self.now = deadline if self.simulated else target
             ev = self._user("review", source="clock")
             stale_camera = "camera" in self.sources_enabled and (
-                self.last_camera_at is None or target-self.last_camera_at > FRESHNESS)
+                self.last_camera_at is None or target-self.last_camera_at > self.camera_ttl)
             if self.protected or not self.reliable or stale_camera or (not self.simulated and target-deadline > RETURN_GRACE):
                 self._log(ev, "silent", "callback_invalid", Card("已取消回访", "当前不适合打扰，这次预约不再补发。"))
             else:
                 self._log(ev, "ask", "callback_due",
                           Card("约定的时间到了", "还要继续收尾，还是先记下下一步？", "question", "预约回访"), prompt=True)
         self.now = target
+        # A screen-only preview never becomes an audible prompt, even with local TTS on.
+        if (self.current_prompt and self.prompts[self.current_prompt][1] == "phone_screen"
+                and self.now >= self.preview_due):
+            self.current_prompt = None
+            self.card = QUIET
+        if self.notice and self.now >= self.notice[0]:
+            self.notice = None
         if self.quiet_until is not None and self.now >= self.quiet_until:
             self.quiet_until = None
             if self.card.kind == "protected":
@@ -270,7 +327,8 @@ class Session:
             return self._reject("untrusted")
         if (event.session_id,event.task_version) != (self.session_id,self.task_version):
             return self._reject("wrong_task")
-        if not 0 <= self.now - event.at <= FRESHNESS:
+        ttl = self.camera_ttl if event.source == "camera" else FRESHNESS
+        if not 0 <= self.now - event.at <= ttl:
             return self._reject("stale")
         if event.event_id in self.seen:
             return self._reject("duplicate")
@@ -294,9 +352,13 @@ class Session:
                         and event.at-event.duration <= self.dismissed_hold_at+1e-6):
                     return self._log(event, "silent", "protected")
         if k == "away":
+            # Leaving cancels callbacks, but returning must not shorten thinking protection.
+            thinking = self.quiet_until if self.due is None else None
             self._cancel()
+            self.quiet_until = thinking
             self.present = False
-            return self._log(event, "silent", "away", Card("已离座", "待提醒已取消，回来后不补发。"))
+            return self._log(event, "silent", "away", None if thinking else
+                             Card("已离座", "待提醒已取消，回来后不补发。"))
         if event.quality != "ok" or k in ("unknown", "disconnect"):
             self.reliable = False
             self.review.invalidate()
@@ -307,14 +369,20 @@ class Session:
                 card = None
             return self._log(event, "silent", "insufficient_quality", card)
         if k == "present":
+            returning = not self.present
             self.present = True
             self.reliable = True
+            if returning and not self.simulated and not self.protected:
+                return self._restore(event)
             return self._log(event, "silent", "returned", QUIET if not self.protected
                              and (self.card.kind=="unknown" or self.card.title=="已离座") else None)
         if k != "activity":
             self.reliable = True
         if k in ("phone_lost","phone_visible"):
             if k == "phone_lost":
+                # The tracker can lose hand contact before confirming a stationary dock.
+                if self.previewing and self.card.kind == "phone":
+                    self.lost_preview_until = self.preview_due
                 self._break_observation()
                 self.review.invalidate()
             elif self.phone_review_event and self.review.phone:
@@ -326,6 +394,9 @@ class Session:
             return self._log(event, "silent", "single_cue")
         if k in ("phone_down", "phone_on_desk"):
             was_held = k == "phone_down" or self.phone_since is not None or self.phone_until is not None
+            if (self.previewing and self.card.kind == "phone" or
+                    k == "phone_down" and self.now < (self.lost_preview_until or 0)):
+                self.quiet_returns += 1
             self.review.invalidate()
             self._reset_phone()
             return self._log(event, "silent", "phone_returned" if was_held else "stationary_phone",
@@ -339,6 +410,8 @@ class Session:
         if k == "phone_held":
             return self._phone(event)
         if k in ("eyes_closed", "nod"):
+            if self.vision_enabled and self.review.phone:
+                return self._log(event, "silent", "single_cue")
             if self.phone_until is not None and event.at < self.phone_until:
                 return self._log(event, "silent", "phone_allowed")
             self.signals.append((event.at,event.event_id))
@@ -374,6 +447,7 @@ class Session:
                     self.review.invalidate()
                 self._break_observation()
         if self.phone_since is None:
+            self.lost_preview_until = None
             self.phone_since = max(0, event.at-event.duration)
             if self.allowance:
                 self.phone_until = self.phone_since+self.allowance
@@ -391,10 +465,16 @@ class Session:
         if event.at-self.phone_since < PHONE_WAIT:
             return self._log(event, "wait", "brief_hold", Card("先等一会儿", "持机时间还短，不猜测用途。"))
         expired = self.phone_until is not None
+        if not expired and self.vision_enabled and not manual and event.source == "camera":
+            # Bind a fresh ticket to this grip only. Do not include the task title or notes.
+            self.review.configure(authorized=True, connected=True)
+            self.review.phone = PhoneContext(self.scope + "任务", "持机满十秒，无用机许可。对照纸质资料时保持安静。")
+            self.notice = None
         if (not expired and not manual and self.review.phone is not None
                 and self.review.authorized and self.review.connected and not self.review.pending):
             self.phone_review_event = event.event_id
             return self._log(event, "wait", "phone_review_pending",
+                             QUIET if self.vision_enabled else
                              Card("正在复核本次约定", "先保持安静，放下手机或取消即可终止复核。", "reviewing"))
         return self._ask_phone(event, expired)
 
@@ -412,7 +492,21 @@ class Session:
                 and not self.phone_left and not self.manual_phone
                 and self.phone_since is not None and self.phone_last is not None
                 and self.phone_last-self.phone_since >= PHONE_WAIT
-                and 0 <= self.now-self.phone_last <= FRESHNESS)
+                and 0 <= self.now-self.phone_last <= self.camera_ttl)
+
+    def apply_phone_vision(self, event_id, action, bubble):
+        """Only a consumed, current ticket can reach this local action mapping."""
+        if not self.vision_enabled or not self.phone_review_current(event_id):
+            return
+        event = self._user("review", source="clock")
+        if action == "voice_ask":
+            self._ask_phone(event, False, evidence=(event_id,), basis="minicpm")
+        elif action == "screen_only":
+            self._log(event, "screen_only", "phone_screen",
+                      Card(bubble or "要回到手头的任务吗？", "只提示一次，不会开口询问。", "phone", "仅屏幕提示"),
+                      prompt=True, evidence=(event_id,), basis="minicpm")
+        else:
+            self._log(event, "wait", "phone_model_wait", QUIET, evidence=(event_id,), basis="minicpm")
 
     def finish_phone_review(self, ticket, payload, now, *, simulated):
         """Consume a live ticket once. No model-generated message is executed or displayed."""
@@ -453,6 +547,8 @@ class Session:
         if not self.running:
             return None
         ev = self._user("phone_down")
+        if self.previewing and self.card.kind == "phone":
+            self.quiet_returns += 1
         if "camera" in self.sources_enabled:
             self.dismissed_hold_at = self.now
         self._reset_phone()
@@ -478,6 +574,8 @@ class Session:
             raise ValueError("请设置 1 秒到 60 分钟之间的时长")
         if kind=="save":
             step = clean(step, 140)
+        if kind == "finish":
+            self.book.finish(self.scope, self.task)
         if kind in ("later", "allow") and (self.dnd or not self.present):
             raise ValueError("请先关闭勿扰或重新入座")
         ev = self._user(kind, seconds if kind=="later" else 0)
@@ -485,6 +583,11 @@ class Session:
             ev = Observation(event_id,self.session_id,self.task_version,self.now,"user",kind,ev.duration)
             self.seen.add(event_id)
         responded_to = self.current_prompt
+        if responded_to and kind in ("cancel", "decline", "think", "error"):
+            if self.previewing and self.card.kind == "phone":
+                self.quiet_returns += 1
+            if self.prompts[responded_to][1] == "combined_signals":
+                self.withdraw_preview()
         if kind in {"helpful", "error", "recovered"}:
             responded_to = responded_to or next(reversed(self.prompts), None)
             if not responded_to:
@@ -542,6 +645,7 @@ class Session:
             return self._restore(ev)
         elif kind=="save":
             self.book.save(self.scope, self.task, step)
+            self.notice = None
             card = Card("下一步已记下", step, "saved", "已保存" if not self.simulated else "模拟保存")
             explicit = True
         elif kind in ("preference_on","preference_off"):
@@ -599,7 +703,7 @@ class Session:
         return self._log(ev, action, reason, card, feedback=feedback, explicit=explicit)
 
     def begin_review(self, event_id):
-        """Simulated requests only. Live desktop has no cloud transport."""
+        """Simulated requests only. The Web controller owns live reviews."""
         if (not self.simulated or self.protected or not self.reliable or
                 (self.phone_until is not None and self.phone_left) or
                 self.current_prompt or not self.entries):
@@ -657,5 +761,5 @@ class Session:
                     useful=sum(x is True for x in self.appropriate.values()),
                     unwanted=sum(x is False for x in self.appropriate.values()),
                     unconfirmed=len(self.prompts)-len(self.appropriate),
-                    recovered=len(self.recovered), active_s=int(self.active_seconds),
+                    recovered=len(self.recovered), quiet_returns=self.quiet_returns, active_s=int(self.active_seconds),
                     model_calls=self.model_calls, voice_count=len(self.spoken))

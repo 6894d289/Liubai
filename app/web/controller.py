@@ -11,11 +11,13 @@ from adapters.replay import TASK
 from coach.intents import parse
 from coach.notebook import Notebook, SCOPES, clean
 from coach.session import Session, uid
-from .bridge import Snapshot, URGENT, encode
+from . import tools
+from .bridge import Snapshot, encode, urgent
 from .decisions import MENU, Replay, Timeline, decision, history_row
 from .http import TAB
 from .inputs import Inputs
 from .models import ModelChannel
+from .partner import Partner
 from .resources import Meter, measure
 from .tasks import DIRECT, MEMORY, Tasks, boolean, confirmed, scope_of
 from .voice import ACTIONS as VOICE, Voice
@@ -37,16 +39,19 @@ class Controller(Tasks):
         self.bridge, self.clock = bridge, clock
         self.path = Path(profile) / "progress.sqlite3"
         self.seq = self.version = self.book_version = self.access_version = 0
-        self.models = ModelChannel(model_provider, bridge.signal)
         self.voice = Voice(speaker_factory, listener_factory)
+        self.partner = Partner(bridge)
+        self.bridge.ledger = self.path.with_name("map-quota.sqlite3")
         self.board_link = board_link
         self.closed = False
+        self.desk_turn = None
         self.cache = OrderedDict()
         self.next_publish = 0
         self.meter = Meter(clock(), read)
         self.live = Session(Notebook(self.path), simulated=False)
         self.inputs = Inputs(bridge, self.live, feed_factory=feed_factory,
                              probe_factory=probe_factory, source_label=source_label)
+        self.models = ModelChannel(model_provider, bridge.signal, inputs=self.inputs, partner=self.partner)
         self.open_mode(mode)
 
     def open_mode(self, mode):
@@ -68,6 +73,7 @@ class Controller(Tasks):
         self.inputs.result = None
 
     def close_session(self):
+        self.partner.sleep(off=True)
         self.voice.reset(self.session, self.clock())
         self.models.reset(self.session)
         self.inputs.stop()
@@ -104,10 +110,19 @@ class Controller(Tasks):
             last += f".v{len(self.session.spoken)}"
         return last if not self.models.revision else f"{last}.{self.models.revision}"
 
+    def update_models(self):
+        if not self.bridge.stopping.is_set() and self.bridge.priority.empty():
+            self.models.update(self.session, self.epoch, self.clock(), desk_busy=self.desk_turn is not None)
+
     def tick(self, now):
         s, devices, budget = self.session, self.inputs, self.meter.budget
         # Expire stale subscriptions before polling, even when command traffic is heavy.
         before = (devices.feed_id, bool(devices.sensors.windows), s.current_prompt, s.card)
+        preview, notice = s.previewing, s.notice
+        if self.desk_turn and (self.desk_turn.is_set() or not self.partner.call
+                               or self.desk_turn is not self.partner.call.turn):
+            devices.cancel_desk_frame()
+            self.desk_turn = None
         devices.settle(now, budget)
         metered = self.meter.poll(now, devices.sensors, devices.charts)
         if metered:
@@ -117,12 +132,12 @@ class Controller(Tasks):
             if s.open:
                 s.advance(max(0., now-self.last))
             camera = devices.poll(now, budget)
+            if s.notice and s.notice != notice:  # A real return can consume a pending bookmark.
+                self.refresh_book()
             # A missing frame may precede Tracker's debounced phone_lost event.
             # Do not commit a question while current visual evidence is missing.
             if (s.phone_review_event and self.models.active
-                    and (camera is not None and camera[1] != 1
-                         or devices.sensors.last_packet is None
-                         or now-devices.sensors.last_packet > 1.25)):
+                    and (camera is not None and camera[1] != 1 or not devices.sensors.fresh(now))):
                 self.models.cancel(s, "evidence_changed")
             # EOF or a worker exit can revoke inputs after the first lease check.
             # Publish the new tier with the result, even before the next meter tick.
@@ -137,11 +152,15 @@ class Controller(Tasks):
         self.timeline.record(s, replay=step, camera=camera)
         # An already queued pause/revocation takes precedence over a returning worker.
         if not self.bridge.stopping.is_set() and self.bridge.priority.empty():
+            self.update_models()
+            before_partner = self.partner.info()
+            self.partner.update(self, now)
+            devices.changed |= before_partner != self.partner.info()
             if self.voice.enabled or self.voice.owner or self.voice.speaker:
                 previous = self.voice.info()
-                self.voice.update(s, devices, now, self.say)
+                self.voice.update(s, devices, now, self.say, defer=s.previewing or s.vision_prompt)
                 devices.changed |= previous != self.voice.info()
-            self.models.update(s, self.epoch, self.clock())
+        devices.changed |= (preview, notice) != (s.previewing, s.notice)
         if before != (devices.feed_id, bool(devices.sensors.windows), s.current_prompt, s.card) or step:
             self.version += 1
             devices.changed = True
@@ -157,12 +176,20 @@ class Controller(Tasks):
             for row in reversed(s.entries):
                 key_id = (row.decision.evidence[0] if row.decision.basis in ("minicpm", "simulated_response")
                           else row.observation.event_id)
-                rows.append(history_row(row, self.models.records.get(key_id)))
+                review = self.models.records.get(key_id)
+                if (row.decision.reason == "phone_review_pending" and review
+                        and review.get("phase") == "vision" and review["status"] == "valid"):
+                    # The final action already links this candidate to the full review.
+                    review = None
+                rows.append(history_row(row, review))
             self.history = encode(dict(epoch=self.epoch, key=last, rows=rows,
                                        menu=MENU if self.demo else [], example=TASK, scopes=SCOPES))
             self.history_key = key
             self.recent = rows[:3]
+        phase, bubble = self.partner.expression(s)
         return dict(epoch=self.epoch, version=self.version, seq=self.seq, demo=self.demo,
+                    partner=dict(self.partner.info(), phase=phase, bubble=bubble,
+                                 previewLeft=round(s.preview_due-s.now, 2) if s.previewing else 0),
                     accessVersion=self.access_version, model=self.models.status(s), voice=self.voice.info(),
                     boardConnected=not self.demo and getattr(self.board_link, "connected", False) is True,
                     closed=self.closed, **decision(s), recent=self.recent, events=len(s.entries), historyKey=last,
@@ -180,8 +207,37 @@ class Controller(Tasks):
         d.changed = False
         self.next_publish = now + (1 if self.session.open or d.sensors.active else 5)
 
-    def action(self, op, args, tab, now):
+    def action(self, op, args, tab, now, *, speaking=False):
         s, d = self.session, self.inputs
+        if op == "persona":
+            self.partner.set_persona(args.get("persona"))
+            return
+        if op == "partner_off":
+            if s.previewing and self.partner.owner:
+                s.withdraw_preview()
+            self.partner.sleep(off=True)
+            self.access_version += 1
+            return
+        if op in ("partner_start", "partner_simulate"):
+            if self.demo or d.owner or self.sample_boot:
+                raise ValueError("请先返回日常模式并结束试播。")
+            if args.get("access") != self.access_version or args.get("enabled") is not True:
+                raise Conflict("实时语音授权已变化。")
+            target = args.get("pet")
+            if target is not None:
+                if not target or target != self.bridge.pet_tab or not d.visible(target, now):
+                    raise Conflict("桌面伙伴已断开，请重新选择语音入口。")
+                tab = target
+            if not s.open:
+                self.start("桌面陪伴", "其他", False)
+                self.partner.placeholder = True
+            self.partner.begin(s, tab, "simulate" if op == "partner_simulate" else "")
+            self.voice.reset(s, now)
+            self.access_version += 1
+            return
+        if not speaking and op in {"exit", "stop_inputs", "camera_off", "windows_off", "background_off",
+                  "sample_start", "voice_off", "model_off", "listen_start", "voice_on"}:
+            self.partner.sleep(off=True)
         if op == "exit":
             self.closed = True
             self.voice.reset(s, now)
@@ -226,6 +282,20 @@ class Controller(Tasks):
             if op == "voice_off":
                 self.access_version += 1
             return self.voice.command(op, args, tab, s, now)
+        elif op == "phone_vision":
+            enabled = boolean(args["enabled"])
+            if enabled:
+                if (self.demo or not s.running or d.sensors.mode != "camera" or "camera" not in s.sources_enabled
+                        or not d.feed_id or args.get("feed") != d.feed_id or tab == self.bridge.pet_tab
+                        or type(args.get("access")) is not int or args["access"] != self.access_version
+                        or s.review.phone or s.review.pending or s.vision_enabled):
+                    raise Conflict("请核对摄像头和单次文字复核授权，再开启持机视觉判断。")
+            elif s.vision_enabled:
+                self.models.cancel(s)
+                if s.vision_prompt:
+                    s.withdraw_preview()
+            s.vision_enabled = enabled
+            self.access_version += 1
         elif op == "model_once":
             confirmed(args)
             if (self.demo or not self.models.status(s)["phoneEnabled"] or d.sensors.mode != "camera"
@@ -274,6 +344,9 @@ class Controller(Tasks):
             d.view(tab, data, now)
             d.settle(now, budget)
             self.voice.check_page(d, now)
+            if self.partner.owner == tab and not d.visible(tab, now):
+                self.partner.sleep(off=True)
+                d.changed = True
             if before != (d.feed_id, bool(d.sensors.windows)):
                 self.models.cancel(self.session)
                 self.version += 1
@@ -300,9 +373,9 @@ class Controller(Tasks):
             raise ValueError("无效请求编号。")
         if key in self.cache:
             return self.cache[key]
-        if op not in URGENT and (type(data.get("version")) is not int or data["version"] != self.version):
+        if not urgent(op, data) and (type(data.get("version")) is not int or data["version"] != self.version):
             raise Conflict("状态已变化，请核对后操作。")
-        if op not in URGENT and not d.visible(tab, now):
+        if not urgent(op, data) and not d.visible(tab, now):
             raise Conflict("请从已连接的可见页面操作。")
         args = data.get("args", {})
         if not isinstance(args, dict):
@@ -311,7 +384,7 @@ class Controller(Tasks):
         self.version += 1
         self.timeline.record(self.session)
         d.settle(self.clock(), budget)
-        self.models.update(self.session, self.epoch, self.clock())
+        self.update_models()
         self.publish()
         result = dict(version=self.version, epoch=self.epoch, seq=self.seq, **extra)
         # Draft contents only travel back to their originating request.
@@ -320,10 +393,38 @@ class Controller(Tasks):
             self.cache.popitem(last=False)
         return result
 
+    def handle_tool(self, data):
+        """Internal, identity-checked mailbox. The HTTP command schema cannot mint this op."""
+        call, turn = data["call"], data["turn"]
+        if data.get("release"):
+            if self.desk_turn is turn:
+                self.inputs.cancel_desk_frame()
+                self.desk_turn = None
+            return {}
+        if (call is not self.partner.call or call.turn is not turn or turn.is_set()
+                or self.bridge.stopping.is_set() or not self.bridge.priority.empty()):
+            raise ValueError("本轮已中止")
+        name = data["name"]
+        if name == "look_at_desk" and self.models.capturing:
+            # A fresh, explicit user request takes priority over a passive capture.
+            self.models.cancel(self.session, "busy")
+        result = tools.execute(self, call, name, data["args"], brief=data.get("brief", False))
+        if name == "look_at_desk":
+            self.desk_turn = turn if result.get("status") == "waiting" else None
+        if name not in tools.READ:
+            self.version += 1
+            self.timeline.record(self.session)
+            self.inputs.settle(self.clock(), self.meter.budget)
+            self.update_models()
+            self.publish()
+        return result
+
     def handle(self, req):
-        if time.monotonic() - req.created >= 4 and req.data.get("op") not in URGENT:
+        if time.monotonic() - req.created >= 4 and not urgent(req.data.get("op"), req.data):
             return req.reply(409, {"error": "请求已过期。"})
         try:
+            if req.data["op"] is tools.RUN:
+                return req.reply(200, self.handle_tool(req.data))
             req.reply(200, self.command(req.data))
         except Conflict as err:
             req.reply(409, {"error": str(err)})

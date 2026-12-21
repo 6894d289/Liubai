@@ -1,9 +1,10 @@
-"""Loopback-only HTTP transport. No file traversal, access logging or cloud traffic."""
+"""Loopback-only HTTP transport, including the authorized realtime relay. No access logging."""
 from __future__ import annotations
 
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
 import secrets
@@ -13,11 +14,17 @@ import time
 from urllib.parse import parse_qs, urlsplit
 
 from .bridge import encode
+from .desktop_pet import DesktopPet
 
 STATIC = {
     "": ("index.html", "text/html; charset=utf-8"),
     "style.css": ("style.css", "text/css; charset=utf-8"),
     "main.js": ("main.js", "text/javascript; charset=utf-8"),
+    "pet.html": ("pet.html", "text/html; charset=utf-8"),
+    "pet.css": ("pet.css", "text/css; charset=utf-8"),
+    "companion.css": ("companion.css", "text/css; charset=utf-8"),
+    **{name: (name, "text/javascript; charset=utf-8")
+       for name in ("partner.js", "companion.js", "pet.js", "pet-face.js", "audio.js", "audio-worklet.js")},
     "ui.js": ("ui.js", "text/javascript; charset=utf-8"),
     "dialogs.js": ("dialogs.js", "text/javascript; charset=utf-8"),
     "media.js": ("media.js", "text/javascript; charset=utf-8"),
@@ -32,12 +39,21 @@ def match(value, key):
             and key.isascii() and secrets.compare_digest(value, key))
 
 
+def pet_state(snapshot):
+    """Only the partner's brief notice, never the full task, notebook or image."""
+    state = json.loads(snapshot.state)
+    return encode({k: state[k] for k in ("epoch", "version", "seq", "accessVersion", "closed",
+                                         "open", "running", "demo", "dnd", "protected", "partner")}
+                  | {"devices": {"mode": state["devices"]["mode"]}})
+
+
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
     request_queue_size = 32
 
     def __init__(self, bridge):
         self.bridge = bridge
+        self.pet = DesktopPet()
         self.path = "/lb-" + secrets.token_hex(12) + "/"
         self.cookie_name = "lb_" + secrets.token_hex(8)
         self.cookie = secrets.token_urlsafe()
@@ -61,13 +77,17 @@ class LocalServer(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
 
-    def invite(self):
+    def server_close(self):
+        self.pet.close(final=True)
+        super().server_close()
+
+    def invite(self, *, pet=False):
         with self.guard:
             token = secrets.token_urlsafe()
             self.tickets[token] = time.monotonic() + 90
             if len(self.tickets) > 12:
                 self.tickets.popitem(last=False)
-        return self.origin + self.path + "#" + token
+        return self.origin + self.path + ("pet.html" if pet else "") + "#" + token
 
     def consume(self, token):
         with self.guard:
@@ -116,7 +136,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=()")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(self), geolocation=(), display-capture=()")
         self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
                          "style-src 'self'; img-src 'self' blob:; connect-src 'self'; "
                          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -166,6 +186,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         url = urlsplit(self.path[len(s.path):])
         snap = s.bridge.latest
+        if not url.query and url.path == "pet-state" and snap.seq:
+            return self.answer(200, pet_state(snap), extra={"X-Liubai": s.csrf})
         if not url.query and url.path in ("state", "history", "book"):
             return self.answer(200, getattr(snap, url.path), extra={"X-Liubai": s.csrf})
         try:
@@ -176,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
         if not TAB.fullmatch(tab):
             return self.send_error(400)
         if url.path == "stream":
-            return self.stream(tab)
+            return self.stream(tab, pet=q.get("pet") == ["1"])
         if url.path == "frame":
             if (not snap.image or tab not in snap.readers or q.get("n") != [str(snap.number)]
                     or time.monotonic() > snap.expires or not s.bridge.attached(tab)):
@@ -188,6 +210,8 @@ class Handler(BaseHTTPRequestHandler):
         s = self.server
         if not self.trusted(write=True):
             return self.send_error(403)
+        if self.path == s.path + "duplex":
+            return self.duplex()
         size = self.one("Content-Length")
         if ("Transfer-Encoding" in self.headers or self.one("Content-Type") != "application/json"
                 or not re.fullmatch("[0-9]{1,5}", size) or int(size) > 8192):
@@ -207,6 +231,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(200, {}, extra={"Set-Cookie": cookie})
         if not self.authorized() or not match(self.one("X-Liubai"), s.csrf):
             return self.send_error(403)
+        if self.path == s.path + "desktop":
+            return self.desktop(data)
         if self.path != s.path + "command":
             return self.send_error(404)
         tab, op = data.get("tab"), data.get("op")
@@ -215,12 +241,105 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(400)
         self.answer(*s.bridge.send(data))
 
-    def stream(self, tab):
+    def desktop(self, data):
+        s = self.server
+        b = s.bridge
+        action = data.get("action")
+        tab = data.get("tab")
+        if not isinstance(tab, str) or not b.attached(tab) or b.closed:
+            return self.send_error(409)
+        if action == "console" and b.pet_tab == tab:
+            try:
+                os.startfile(s.invite())
+            except (AttributeError, OSError):
+                return self.send_error(503)
+        elif action == "open":
+            if b.pet_tab is None and not s.pet.open(s.invite(pet=True)):
+                # The child may have redeemed its ticket already. Never reuse it.
+                return self.answer(200, {"popup": s.invite(pet=True)})
+        elif action == "close":
+            with b.changed:
+                b.pet_tab = None
+                b.changed.notify_all()
+            s.pet.close()
+        else:
+            return self.send_error(400)
+        self.answer(200, {})
+
+    def duplex(self):
+        # Reuse the current origin, cookie, CSRF token and controller lease. The
+        # browser has no MAP URL or credential. No separate listening socket.
+        import queue
+        from .agent import UNIT
+        s = self.server
+        if not self.authorized() or not match(self.one("X-Liubai"), s.csrf):
+            return self.send_error(403)
+        call = s.bridge.call
+        if (not call or call.stop.is_set() or not match(self.one("X-Call"), call.id)
+                or not match(self.one("X-Tab"), call.tab)):
+            return self.send_error(409)
+        cmd = self.one("X-Audio")
+        if ("Transfer-Encoding" in self.headers or self.one("Content-Type") != "application/octet-stream"
+                or self.one("Content-Length") != (str(UNIT) if cmd == "frame" else "0")):
+            return self.send_error(400)
+        if cmd == "open" and call.claim.acquire(False):
+            return self.relay(call)
+        if cmd == "frame":
+            data = self.rfile.read(UNIT)
+            if len(data) != UNIT:
+                return self.send_error(400)
+            try:
+                call.frames.put_nowait(data)
+            except queue.Full:
+                return self.send_error(429)
+        elif cmd == "interrupt":
+            call.cut()
+        elif cmd == "played":
+            call.played.set()
+        elif cmd == "drained":
+            call.playing = False
+        elif cmd == "close":
+            call.stop.set()
+            call.turn.set()
+        elif cmd != "voice":
+            return self.send_error(400)
+        if cmd in ("voice", "interrupt"):
+            call.last_voice = call.activity = time.monotonic()
+        self.answer(200, b"")
+
+    def relay(self, call):
+        from .agent import relay, Unavailable
+        bridge = self.server.bridge
+        self.close_connection = True
+
+        def emit(kind, **fields):
+            if not call.stop.is_set():
+                self.wfile.write(encode(dict(type=kind, **fields)) + b"\n")
+
+        try:
+            self.headers_only(200, "application/x-ndjson")
+            emit("opening")
+            relay(call, emit, bridge)
+        except Unavailable as e:
+            call.error = str(e)
+        except Exception:
+            # Never send upstream bodies, credentials or exception strings.
+            call.error = "实时连接未完成，请检查网络或语音依赖，仍可使用本机按键。"
+        finally:
+            call.stop.set()
+            call.turn.set()
+            bridge.signal.set()
+
+    def stream(self, tab, *, pet=False):
         b = self.server.bridge
         claim = object()
         with b.changed:
             full = len(b.streams) >= 12 and tab not in b.streams
+            if pet and b.pet_tab not in (None, tab):
+                return self.send_error(409)
             if not full:
+                if pet:
+                    b.pet_tab = tab
                 b.streams[tab] = claim
                 b.changed.notify_all()
         if full:
@@ -233,10 +352,10 @@ class Handler(BaseHTTPRequestHandler):
             while True:
                 with b.changed:
                     b.changed.wait_for(lambda: b.closed or b.latest.seq != seq
-                                       or b.streams.get(tab) is not claim, 1.5)
+                                       or b.streams.get(tab) is not claim or (pet and b.pet_tab != tab), 1.5)
                     if b.streams.get(tab) is not claim:
                         return
-                    snap, closed = b.latest, b.closed
+                    snap, closed = b.latest, b.closed or (pet and b.pet_tab != tab)
                 if closed:
                     self.wfile.write(b"event: closing\ndata: {}\n\n")
                     return
@@ -244,10 +363,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.wfile.write(b": ok\n\n")
                 else:
                     seq = snap.seq
-                    self.wfile.write(b"data: " + snap.state + b"\n\n")
+                    payload = pet_state(snap) if pet else snap.state
+                    self.wfile.write(b"data: " + payload + b"\n\n")
                 self.wfile.flush()
         finally:
             with b.changed:
                 if b.streams.get(tab) is claim:
                     del b.streams[tab]
+                    if pet and b.pet_tab == tab:
+                        b.pet_tab = None
                     b.signal.set()

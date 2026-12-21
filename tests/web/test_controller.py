@@ -1,7 +1,6 @@
 """Offline Web policy + subscription tests. No native device path is reachable."""
 from __future__ import annotations
 
-import ast
 from collections import deque
 import json
 from pathlib import Path
@@ -16,7 +15,6 @@ from adapters.replay import STORY, TASK
 from adapters.vision import Box, Frame
 from app.web.bridge import Bridge
 from app.web.controller import Conflict, Controller
-from app.web.decisions import GROUPS
 from app.web.models import ModelProvider
 from coach.notebook import SCOPES
 from coach.session import uid
@@ -287,6 +285,13 @@ class ControllerTests(unittest.TestCase):
         self.view()
         self.elapse(5)
         self.assertEqual(self.state["level"], 2)
+        self.view()
+        self.elapse(5)
+        self.assertEqual(self.speaker.lines, [])
+        self.assertEqual(self.state["partner"]["phase"], "preview")
+        self.view()
+        self.elapse(1)
+        self.assertEqual(len(self.speaker.lines), 1)
         self.speaker.events.append("started")
         self.elapse(.1)
         self.assertEqual(self.state["level"], 3)
@@ -302,6 +307,36 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.state["summary"]["voice_count"], 0)
         self.assertIsNone(self.c.voice.owner)
         self.assertFalse(self.c.voice.enabled or self.c.voice.speaker or self.c.voice.listener)
+
+    def test_camera_preview_to_dock_and_fresh_hold_with_synthetic_frames(self):
+        self.start()
+        self.do("camera_on")
+        self.do("partner_start", enabled=True, access=self.state["accessVersion"])
+        self.b.call.stop.set()  # End the conversation, keep event wake authorized.
+        self.elapse(.1)
+        self.assertIsNone(self.b.call)
+        self.c.inputs.sensors.tracker.cal.dock = Box(.30, .70, .45, .25)
+        hold = dict(phone=Box(.3, .2, .12, .24), hands=1, contact=True, upright=True)
+        for put_down in (True, False):
+            for i in range(41):
+                if not i % 8:
+                    self.view()
+                self.frame(**hold)
+            self.assertEqual(self.state["partner"]["phase"], "preview")
+            self.assertFalse(self.state["partner"]["id"])
+            for i in range(24):
+                if not i % 8:
+                    self.view()
+                self.frame(**(dict(phone=Box(.40, .78, .19, .09)) if put_down else hold))
+                if put_down or i < 23:
+                    self.assertIsNone(self.b.call)
+            if put_down:
+                self.assertEqual(self.state["partner"]["phase"], "quiet")
+                self.assertEqual(self.state["summary"]["quiet_returns"], 1)
+            else:
+                self.assertEqual(self.b.call.reason, "phone_question")
+                self.assertEqual(self.state["partner"]["id"], self.b.call.id)
+            self.assertEqual(self.state["summary"]["voice_count"], 0)
 
     def test_one_grip_text_consent_with_software_feed_and_worker(self):
         seen, release = [], threading.Event()
@@ -428,16 +463,30 @@ class ControllerTests(unittest.TestCase):
         self.elapse(delay)
         return self.dev["preview"]
 
-    def test_t01_t02_free_events_match_tk(self):
-        tree = ast.parse(Path("app/window.py").read_text(encoding="utf8"))
-        fn = next(x for x in ast.walk(tree) if isinstance(x, ast.FunctionDef) and x.name == "event_page")
-        matrix = next(ast.literal_eval(x.value) for x in fn.body if isinstance(x, ast.Assign)
-                      and getattr(x.targets[0], "id", "") == "groups")
-        self.assertEqual(matrix, GROUPS)
+    def test_t01_t02_free_event_menu_and_observations(self):
         self.demo()
-        for i in range(16):
+        self.assertEqual(json.loads(self.b.latest.history)["menu"], [
+            ["只有一种线索", ["低头 15 秒", "望窗 10 秒", "空闲 60 秒", "光线不足"]],
+            ["使用手机", ["桌上静放", "持机 12 秒", "再持机 2 分钟", "放下手机"]],
+            ["停顿与休息", ["较长闭眼", "点头及活动变化", "离座", "返回座位"]],
+            ["观察中断", ["仅见手机", "镜头被挡", "模拟断连", "重新连接"]],
+        ])
+        # Bind each visible index to the observation actually received by Session.
+        expected = [
+            ("head_down", 15, (), "ok"), ("head_turn", 10, (), "ok"),
+            ("idle", 60, (), "ok"), ("unknown", 0, (), "dark"),
+            ("phone_on_desk", 12, (), "ok"), ("phone_held", 12, ("hand",), "ok"),
+            ("phone_held", 120, ("hand",), "ok"), ("phone_down", 0, (), "ok"),
+            ("eyes_closed", 3, (), "ok"), ("nod", 12, ("change", "pause"), "ok"),
+            ("away", 5, (), "ok"), ("present", 1, (), "ok"),
+            ("phone_held", 12, (), "ok"), ("unknown", 0, (), "covered"),
+            ("disconnect", 0, (), "disconnected"), ("present", 0, (), "ok"),
+        ]
+        for i, event in enumerate(expected):
             self.do("reset", confirmed=True)
             self.inject(i)
+            obs = self.c.session.entries[-1].observation
+            self.assertEqual((obs.kind, obs.duration, obs.signals, obs.quality), event)
             # The 120 s event itself covers the whole permission, unlike fast-forward.
             self.assertEqual(self.state["summary"]["reminders"], 1 if i == 6 else 0)
             if i == 6:
@@ -808,6 +857,25 @@ class ControllerTests(unittest.TestCase):
             self.do("sample_start")
         self.assertEqual(len(self.feeds), 4)
 
+    def test_slow_preview_advances_without_fabricating_observations(self):
+        self.start()
+        self.do("camera_on")
+        self.view(preview=True)
+        feed = self.feeds[-1]
+        self.c.meter.budget.transition(self.now, 2, "合成降载")
+        feed.packets.append(Packet(self.now, Frame(faces=1, pose=(0, 5)), 40, .5, interval=2))
+        self.elapse(.05)
+        for i in range(1, 12):
+            feed.packets.append(Packet(self.now, None, 0, 0, preview=bytes([i])))
+            self.elapse(1/6)
+            self.assertEqual(self.b.latest.image, bytes([i]))
+            self.assertEqual(self.dev["preview"]["n"], i)
+            self.assertEqual(self.dev["frames"], 1)
+            self.assertEqual(self.dev["pose"], "在座")
+        self.assertTrue(feed.slow.is_set())
+        self.view(preview=False)
+        self.assertFalse(self.b.latest.image)
+
     def test_protective_stop_never_reopens(self):
         self.start()
         self.do("camera_on")
@@ -817,7 +885,8 @@ class ControllerTests(unittest.TestCase):
         for level in (1, 2, 3):
             b.transition(self.now, level, "合成阈值")
             self.elapse(.05)
-            self.assertFalse(self.dev["encoding"])
+            self.assertEqual(self.dev["encoding"], level < 3)
+            self.assertFalse(self.dev["charts"])
             if level == 2:
                 self.assertTrue(f.slow.is_set())
         self.assertTrue(f.closed)
@@ -835,7 +904,7 @@ class ControllerTests(unittest.TestCase):
         original_read = self.c.meter.read
         def meter(source):
             raw = original_read(source)
-            raw["parts"]["backend"]["private_ws_mib"] = 605 if self.now <= 175 else 30
+            raw["parts"]["backend"]["private_ws_mib"] = 655 if self.now <= 175 else 30
             return raw
         self.c.meter.read = meter
         for step in range(1, 40):
@@ -847,7 +916,7 @@ class ControllerTests(unittest.TestCase):
                                            2 if step < 27 else 1 if step < 39 else 0))
             self.assertEqual(feed.slow.is_set(), r["level"] == 2)
             self.assertEqual(self.dev["charts"], not r["level"])
-            self.assertEqual(self.dev["encoding"], step < 3)
+            self.assertEqual(self.dev["encoding"], step <= 15)
         self.assertFalse(feed.closed)
         self.assertEqual(feed.calls,[True,False])
         self.assertFalse(self.b.latest.image)
@@ -866,7 +935,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_preflight_refusal_before_open(self):
         self.view(screen="sample")
-        with patch("app.web.inputs.sample", return_value=({"available_mib": 1900, "commit_pct": 95.1},)):
+        with patch("app.web.inputs.sample", return_value=({"available_mib": 1900, "commit_pct": 97.1},)):
             self.do("sample_start")
         self.assertFalse(self.feeds)
         self.assertEqual(self.state["resources"]["level"],3)

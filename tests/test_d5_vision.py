@@ -230,7 +230,7 @@ class VisionContrast(TestCase):
         a = self.report["cases"]["A"]["vision"]
         self.assertEqual(Decimal(a["usage"]["estimate_cny"]), Decimal(".000366"))
 
-    def test_d5_and_vision_share_last_slot_and_inflight_lock(self):
+    def test_free_vision_after_paid_usage_shares_stats_and_inflight_lock(self):
         def during_text(key, body, *, stop=None):
             self.assertFalse(self.client()(ITEM, Event()).report["sent"])
             return "ok", {"data": [{"id": MODEL}]}, ""
@@ -240,7 +240,11 @@ class VisionContrast(TestCase):
         with closing(sqlite3.connect(self.db)) as db:
             db.executemany("INSERT INTO probes VALUES (?, '0', 0, '{}')", [(map_api.today(),)]*38)
             db.commit()
-            self.assertEqual(self.client()(ITEM, Event()).report["status"], "ok")
-            self.assertFalse(self.client()(ITEM, Event()).report["sent"])
+            paid = self.client(free_on=None, prices=(Decimal(1), Decimal(1), Decimal(2)))
+            self.assertEqual(paid(ITEM, Event()).report["status"], "ok")
             self.assertEqual(db.execute("SELECT COUNT(*) FROM probes").fetchone()[0], 40)
-        self.assertEqual(len(self.calls), 1)
+            free = self.client()
+            self.assertEqual(free(ITEM, Event()).report["status"], "ok")
+            self.assertFalse(free(ITEM, Event()).report["sent"])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM probes").fetchone()[0], 41)
+        self.assertEqual(len(self.calls), 2)

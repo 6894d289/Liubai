@@ -96,6 +96,20 @@ class PhoneContext:
             raise ValueError("复核摘要或约定无效")
 
 
+def paper_facts(facts):
+    """Validate the same three observations in the D5 experiment and live reviews."""
+    if type(facts) is not dict or set(facts) != {"phone_in_hand", "paper_visible", "paper_detail"}:
+        raise ValueError("invalid fact fields")
+    hand, paper, detail = (facts[k] for k in ("phone_in_hand", "paper_visible", "paper_detail"))
+    if (any(v is not None and type(v) is not bool for v in (hand, paper))
+            or type(detail) is not str or not 1 <= len(detail) <= 96 or not detail.isprintable()
+            or not re.search(r"[\u4e00-\u9fff]", detail)
+            or (paper is False) != (detail.strip() == "无")
+            or (paper is None) != (detail.strip() == "不确定")):
+        raise ValueError("invalid fact values")
+    return hand, paper
+
+
 def contrast_result(value, event_id):
     """Only a decision crosses the wire. Bind it to the local ticket, never to model text."""
     if (type(value) is not dict or set(value) != {"action"}
@@ -152,16 +166,21 @@ class ReviewGate:
         self.status = "in_flight"
         return self.pending
 
-    def finish(self, ticket, payload, session, revision, now, *, paper=False):
+    def consume(self, ticket, session, revision, now) -> bool:
         if (not ticket or ticket != self.pending or not self.connected or not self.authorized):
             self.status = "stale_or_revoked"
-            return None
+            return False
         self.invalidate()
         if (session, revision) != (ticket.session, ticket.revision):
             self.status = "wrong_task"
-            return None
+            return False
         if not 0 <= now - ticket.sent < REVIEW_SECONDS:
             self.status = "timeout"
+            return False
+        return True
+
+    def finish(self, ticket, payload, session, revision, now, *, paper=False):
+        if not self.consume(ticket, session, revision, now):
             return None
         try:
             value = (PaperReading.parse(payload, ticket.event) if paper

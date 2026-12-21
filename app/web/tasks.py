@@ -32,10 +32,16 @@ def scope_of(args):
 
 class Tasks:
     """These methods execute on the controller thread, including draft parsing."""
-    def start(self, task, scope, allow, *, restore=False):
+    def start(self, task, scope, allow, *, restore=False, speaking=False):
         s = self.session
-        if s.open and not restore:
+        if restore and s.book.completed(scope, task):
+            raise ValueError("这项任务已完成，存档仅供查阅。")
+        if s.open and not restore and not (speaking and self.partner.placeholder):
             raise ValueError("请先结束本轮，再开始新任务。")
+        if not speaking:
+            self.partner.sleep(off=True)
+            self.partner.calls = 0
+        self.partner.placeholder = False
         self.voice.reset(s, self.clock())
         if restore:
             self.inputs.stop()
@@ -57,7 +63,7 @@ class Tasks:
             self.inputs.preview_since = now
         self.refresh_book()
 
-    def act(self, name, *, seconds=300, step=""):
+    def act(self, name, *, seconds=300, step="", speaking=False):
         if name in ("stop", "finish"):
             self.voice.reset(self.session, self.clock())
         elif name in ("pause", "rest", "cancel", "dnd_on", "later", "think", "error"):
@@ -72,12 +78,15 @@ class Tasks:
         s = self.session
         if not s.command(name, seconds=seconds, step=step):
             raise ValueError("操作暂不可用，请检查当前任务或提醒。")
+        if self.partner.owner and not speaking and name in ("pause", "rest", "stop", "finish", "dnd_on", "cancel", "save",
+                                            "later", "think", "decline", "error", "allow", "disallow"):
+            self.partner.sleep(s.card.title, off=name in ("pause", "rest", "stop", "finish", "dnd_on"))
         if self.demo:
             if name in ("pause", "resume"):
                 self.replay.auto = False
             else:
                 self.replay.interrupt()
-        if name in ("return", "resume", "save", "progress_removed", "forget",
+        if name in ("return", "resume", "save", "finish", "progress_removed", "forget",
                     "preference_off", "preference_on"):
             self.refresh_book()
 
@@ -90,7 +99,8 @@ class Tasks:
             raise ValueError("没有执行。可试「五分钟后再问」「我在思考」「取消」或「保存进度」。")
         name = intent.name
         if name in ("request_save", "draft"):
-            return dict(dialog="draft", step=intent.step or s.book.get(s.scope, s.task) or "")
+            old = None if s.book.completed(s.scope, s.task) else s.book.get(s.scope, s.task)
+            return dict(dialog="draft", step=intent.step or old or "")
         if name in ("request_delete_pref", "request_pref"):
             if name == "request_pref" and s.scope != "报告":
                 raise ValueError("当前不是报告任务。请到「记忆与偏好」单独设置。")
@@ -134,10 +144,10 @@ class Tasks:
                 self.start(task, scope, False, restore=True)
             elif op == "edit":
                 step = clean(args["step"], 140)
-                if same:
+                if same and not book.completed(scope, task):
                     self.act("save", step=step)
                 else:
-                    book.save(scope, task, step)
+                    book.edit(scope, task, step)
             elif op == "remove":
                 if same:
                     self.act("progress_removed")

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from adapters.map_api import RateLimited
 from adapters.minicpm import MODEL, demo_contract
 from tools.map_probe import authorize, run
 
@@ -55,6 +56,21 @@ class TestMapProbe(unittest.TestCase):
         self.assertEqual(result['status'],"invalid_response")
         with self.assertRaises(ValueError):
             run(small, self.path, lambda _: self.fail("should not call"))
+
+    def test_paid_41st_request_blocked_even_with_sufficient_budget(self):
+        paid = cfg()
+        self.assertGreater(paid[1], paid[2] * 41)
+        data = {"choices": [{"message": {"content": json.dumps(demo_contract()["valid"])}}]}
+        for _ in range(40):
+            self.assertEqual(run(paid, self.path, lambda _: ("ok", data, ""))["status"], "ok")
+        with self.assertRaises(ValueError):
+            run(paid, self.path, lambda _: self.fail("paid request exceeded daily cap"))
+
+    def test_retry_after_http_date_and_missing_header(self):
+        with patch("adapters.map_api.time.time", return_value=100):
+            self.assertEqual(RateLimited.from_header("Thu, 01 Jan 1970 00:03:00 GMT").until, 180)
+            for header in ("", None, "malformed"):
+                self.assertEqual(RateLimited.from_header(header).until, 160)
 
     def test_timeout_disconnect_and_429(self):
         def timeout(_):

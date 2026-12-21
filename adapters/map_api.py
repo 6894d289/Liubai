@@ -7,6 +7,7 @@ from decimal import Decimal
 from email.utils import parsedate_to_datetime
 from http.client import HTTPSConnection
 import json
+import socket
 import sqlite3
 from threading import Lock
 import time
@@ -39,6 +40,15 @@ def request(key, body, *, stop=None):
             encoded = json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
             headers["Content-Type"] = "application/json"
         connection.connect()
+        if hasattr(stop, "bind"):
+            # Voice turns can be interrupted during a blocking HTTPS read.
+            sock = connection.sock
+            def abort():
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+            stop.bind(abort)
         if stop is not None and stop.is_set():
             return "cancelled", {}, ""
         remaining = deadline - time.monotonic()
@@ -59,16 +69,60 @@ def request(key, body, *, stop=None):
             return "too_large", {}, ""
         return "ok", json.loads(raw, object_pairs_hook=_object), ""
     finally:
+        if hasattr(stop, "bind"):
+            stop.bind(None)
         connection.close()
 
 
-def _backoff(value):
-    if value.isdecimal() and len(value) < 10:
-        return max(60, int(value))
-    try:
-        return max(60, parsedate_to_datetime(value).timestamp() - time.time())
-    except (ValueError, TypeError, OverflowError, OSError):
-        return 86400
+def retry_message(until):
+    when = datetime.fromtimestamp(until, TZ).strftime("%m-%d %H:%M:%S")
+    return f"MAP 官方限流，请在北京时间 {when} 后重试。"
+
+
+class RateLimited(ValueError):
+    def __init__(self, until):
+        self.until = until
+        super().__init__(retry_message(until))
+
+    @classmethod
+    def from_header(cls, value):
+        now = time.time()
+        value = (value or "").strip()
+        try:
+            if value.isdecimal() and len(value) < 10:
+                until = now + int(value)
+            else:
+                until = parsedate_to_datetime(value).timestamp()
+        except (ValueError, TypeError, OverflowError, OSError):
+            until = now + 60
+        return cls(max(now, until))
+
+
+def reserve_request(db, day, *, tag="reserved", paid=None):
+    """Record one attempt. Only paid calls consume the paid daily allowance."""
+    db.execute("CREATE TABLE IF NOT EXISTS probes (day TEXT, budget TEXT, until REAL, result TEXT)")
+    db.execute("BEGIN IMMEDIATE")
+    now = time.time()
+    # Both active D5 reservations and provider cooldowns may cross midnight.
+    blocked = db.execute("SELECT until, result FROM probes WHERE until>? ORDER BY until DESC LIMIT 1",
+                         (now,)).fetchone()
+    if blocked:
+        if blocked[1] == "reserved":
+            raise ValueError("已有 MAP 复核在处理，请稍后再试。")
+        raise RateLimited(blocked[0])
+    amount = Decimal(0)
+    if paid is not None:
+        cap, amount = paid
+        costs = [Decimal(row[0]) for row in db.execute(
+            "SELECT budget FROM probes WHERE day=? AND budget!='0'", (day,))]
+        if len(costs) >= 40 or sum(costs) + amount > cap:
+            raise ValueError("今日付费请求或预算达到限额")
+    # D5 reserves an in-flight slot. Voice calls count once without locking out other turns.
+    until = now + 60 if tag == "reserved" else 0
+    row = db.execute("INSERT INTO probes VALUES (?,?,?,?)", (day, str(amount), until, tag)).lastrowid
+    count = db.execute("SELECT COUNT(*) FROM probes WHERE day=?", (day,)).fetchone()[0]
+    db.commit()
+    return row, count
 
 
 @dataclass(frozen=True)
@@ -78,7 +132,7 @@ class Reply:
 
 
 def exchange(cfg, path, transport, *, tag, event_id=None, stop=None, contrast=False,
-             model=MODEL, map_facts=None):
+             model=MODEL, map_facts=None, free_on=None):
     """Reserve before I/O across processes, including the D1 probe and model-list query."""
     if model != MODEL and not (model == "MiniCPM-V-4.7-35B-A3B" and contrast
                                and map_facts is not None and tag == "vision-facts"):
@@ -86,22 +140,20 @@ def exchange(cfg, path, transport, *, tag, event_id=None, stop=None, contrast=Fa
     key, cap, reserve, ri, ro = cfg
     path.parent.mkdir(parents=True, exist_ok=True)
     day = today()
+    if free_on is not None:
+        if free_on != day or any((cap, reserve, ri, ro)):
+            raise ValueError("请重新确认当日限免")
+        paid = None
+    else:
+        if not all(x.is_finite() and x > 0 for x in (cap, reserve, ri, ro)):
+            raise ValueError("未确认限免或付费预算")
+        paid = cap, reserve
     result = dict(model=model, input=tag, date=day, action=None)
     db = sqlite3.connect(path, timeout=.4, isolation_level=None)
     try:
-        db.execute('CREATE TABLE IF NOT EXISTS probes (day TEXT, budget TEXT, until REAL, result TEXT)')
-        db.execute('BEGIN IMMEDIATE')
-        tries = db.execute("SELECT budget FROM probes WHERE day=?", (day,)).fetchall()
-        until = db.execute("SELECT MAX(until) FROM probes").fetchone()[0] or 0
-        if len(tries) >= 40 or sum(Decimal(x[0]) for x in tries) + reserve > cap:
-            raise ValueError("今日请求或预算达到限额")
-        if until > time.time():
-            raise ValueError("已有在途请求或仍在退避")
-        row = db.execute("INSERT INTO probes VALUES (?,?,?,?)",
-                         (day, str(reserve), time.time()+60, 'reserved')).lastrowid
-        db.commit()
+        row, _ = reserve_request(db, day, paid=paid)
         started = time.monotonic()
-        delay = 0
+        until = 0
         payload = None
         try:
             if stop is not None and stop.is_set():
@@ -109,7 +161,7 @@ def exchange(cfg, path, transport, *, tag, event_id=None, stop=None, contrast=Fa
             else:
                 status, data, retry = transport(key)
             if status == "429":
-                delay = _backoff(retry)
+                until = RateLimited.from_header(retry).until
             if time.monotonic() - started >= REVIEW_SECONDS:
                 status = "timeout"
             if status == "ok" and event_id is None:
@@ -152,7 +204,7 @@ def exchange(cfg, path, transport, *, tag, event_id=None, stop=None, contrast=Fa
             status, payload, result["action"] = "cancelled", None, None
         result.update(status=status, latency_ms=round(1000*(time.monotonic()-started)))
         db.execute("UPDATE probes SET budget=?, until=?, result=? WHERE rowid=?",
-                   (str(reserve), time.time()+delay, json.dumps(result), row))
+                   (str(reserve), until, json.dumps(result), row))
         return Reply(result, payload)
     finally:
         db.close()
@@ -184,8 +236,10 @@ def phone_body(event_id, duration, context):
 class FreeTextClient:
     """One verified day, one model and text only. Missing prices never imply free."""
     def __init__(self, key, path, *, free_on, consent, limit, transport=request):
-        if (consent is not True or free_on != today() or type(limit) is not int
-                or not 1 <= limit <= 10):
+        # The live Web entry grants one event at a time. Experiment runs
+        # instead supply the explicit number of requests they are allowed.
+        if (consent is not True or free_on != today()
+                or limit is not None and (type(limit) is not int or not 1 <= limit <= 10)):
             raise ValueError("请确认当日限免和本次授权")
         if not key or not key.isascii() or not key.isprintable() or ' ' in key:
             raise ValueError("请检查本地凭据")
@@ -199,13 +253,13 @@ class FreeTextClient:
             raise ValueError("本次查询已使用或已过期")
         self.checked = True
         result = exchange(self._cfg, self._path, lambda key: self._transport(key, None),
-                          tag="model-list").report
+                          tag="model-list", free_on=self._day).report
         self.available = result.get("available") is True and result["status"] == "ok"
         return result
 
     @property
     def ready(self):
-        return self.available and self.remaining > 0 and today() == self._day
+        return self.available and (self.remaining is None or self.remaining > 0) and today() == self._day
 
     def __call__(self, item, stop):
         if (not self.ready or stop.is_set() or not isinstance(item.context, PhoneContext)
@@ -213,14 +267,15 @@ class FreeTextClient:
                 or item.crop is not None):
             return Reply(dict(status="blocked", sent=False))
         body = phone_body(item.event_id, item.duration, item.context)
-        self.remaining -= 1
+        if self.remaining is not None:
+            self.remaining -= 1
         def send(key):
             if stop.is_set() or today() != self._day:
                 return "cancelled", {}, ""
             return self._transport(key, body, stop=stop)
         try:
             return exchange(self._cfg, self._path, send, tag="phone-text",
-                            event_id=item.event_id, stop=stop)
+                            event_id=item.event_id, stop=stop, free_on=self._day)
         except (ValueError, sqlite3.Error, OSError):
             return Reply(dict(status="blocked", sent=False))
 
@@ -269,7 +324,7 @@ class VisionClient:
         if (approved is not True or not isinstance(key, str) or not key
                 or not key.isascii() or not key.isprintable() or " " in key):
             raise ValueError("请确认单次授权和本机凭据")
-        self._day = today()
+        self._day, self._free_on = today(), free_on
         if free_on == self._day and prices is None:
             self._cfg = (key, *([Decimal(0)] * 4))
         elif (free_on is None and isinstance(prices, tuple) and len(prices) == 3
@@ -306,6 +361,7 @@ class VisionClient:
 
         try:
             return exchange(self._cfg, self._path, send, tag=self._tag, event_id=item.event_id,
-                            stop=stop, contrast=True, model=body["model"], map_facts=self._map_facts)
+                            stop=stop, contrast=True, model=body["model"], map_facts=self._map_facts,
+                            free_on=self._free_on)
         except (ValueError, sqlite3.Error, OSError):
             return Reply(dict(status="blocked", sent=False))

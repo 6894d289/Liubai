@@ -65,6 +65,17 @@ const signals = {hand:'手部接触',moved:'位置变化',down:'低头',change:'
   self_reported:'本人确认',stated:'明确约定',foreground:'前台类别',idle_change:'空闲变化',
   hold:'持机',refresh:'新观测'}
 
+function visionEvidence(review, r) {
+  const visible=value=>value===true?'是':value===false?'否':'不确定'
+  const facts=review.scene ? `手持手机 ${visible(review.phone_in_hand)} · 可见纸质资料 ${visible(review.paper_visible)} · ${review.paper_detail}` :
+    '未获得有效视觉事实。'
+  return setting('本地候选 · local_rule','连续持机满 10 秒，原计划询问 ask。')+
+    setting(esc(r.name),esc(review.model+' · '+r.result+r.timing))+
+    setting('可见事实',esc(facts))+
+    (review.scene ? setting('情境与建议',esc(review.scene+' → '+review.proposal)) : '')+
+    setting('最终动作',esc(r.final || r.result))
+}
+
 export function evidence(e, s, current=false) {
   if (!e) return toast('此记录已从最近 800 条中移出。')
   const evidence = e.signals.map(k=>signals[k]).filter(Boolean)
@@ -73,7 +84,7 @@ export function evidence(e, s, current=false) {
   const usage=e.review?.usage
   const tokens=usage?.prompt_tokens==null?'':` · 输入 ${usage.prompt_tokens} / 输出 ${usage.completion_tokens} token`
   const final=r?.final?'最终'+r.final+'。':'仅供对照。'
-  const model=r ? setting(esc(r.name),esc(e.review.model+' · '+r.result+r.timing))+
+  const model=r?.chain ? visionEvidence(e.review,r) : r ? setting(esc(r.name),esc(e.review.model+' · '+r.result+r.timing))+
     setting('规则对照',esc('本地规则采用'+r.rule+'。'+
       (r.advice?'模型建议'+r.advice+'，'+final:r.compare+'。'+(r.final?final:''))+tokens),
       r.advice?`<span class="tag">${r.compare}</span>`:'') :
@@ -122,8 +133,10 @@ export function details(action,s,ui) {
     case 'compare':
       dialog('规则对照',`<p class="small">设计对照时共用同一段逐帧特征与采集时间戳，只使用当时已经出现的证据。</p>`+
         setting('AuraGuard · 手机可见计时规则复现','手机首次可见开始计时，有效帧未见就清零，缺帧标为未知。原阈值为 5 秒，对齐阈值为 10 秒。只比较警告是否亮起。')+
-        setting('A · 留白本地规则','当前使用。结合手部、位置、持续时间和已登记许可。连续持机满 10 秒且没有保护条件时询问一次。仅见手机不足以判断用途。')+
-        setting('B · MiniCPM 文字复核',modelStatus(s)+'。单次授权后只复核没有登记许可的持续持机事件，建议等待或询问。图文组尚未验证。')+
+        setting('A · 留白本地规则','结合手部、位置、持续时间和已登记许可。连续持机满 10 秒且没有保护条件时产生询问候选。仅见手机不足以判断用途。')+
+        setting('B · MiniCPM 文字复核',modelStatus(s)+'。单次授权后只复核没有登记许可的持续持机事件，建议等待或询问。')+
+        setting('C · 持机视觉判断（35B 单帧）',(s.model?.visionEnabled?'本轮已开启。':'默认关闭。')+
+          '单独授权后，由 35B 判断一张画面。见到纸质资料或证据不足时保持安静。仅屏幕预告 6 秒后收回，语音询问需另开实时语音伙伴并在预告结束时复查持机状态。')+
         '<p class="note">在决策记录中可以核对本地规则、模型建议和最终行动。已有许可、证据不足或模型超时时的静默不计为模型主动等待。</p>')
       break
     case 'help':

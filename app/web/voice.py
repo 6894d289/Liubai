@@ -11,7 +11,7 @@ ACTIONS = frozenset({"voice_on", "voice_off", "voice_test", "listen_start", "lis
 PHRASES = {
     "phone_question": ("phone", "这次用手机和任务有关吗？"),
     "permit_expired": ("phone", "查资料的时间到了，还需要继续吗？"),
-    "combined_signals": ("break", "要先休息一下吗？"),
+    "combined_signals": ("break", "要歇一会儿吗？可以先存个档。"),
     "callback_due": ("callback", "约定的时间到了，还需要继续吗？"),
 }
 COOLDOWN = 600
@@ -192,14 +192,14 @@ class Voice:
         else:
             self.result = dict(text=text, ok=True, message="请确认。" if extra else "已执行。", **extra)
 
-    def update(self, s, inputs, now, say):
+    def update(self, s, inputs, now, say, *, defer=False):
         self.check_page(inputs, now)
         if self.listener:
             self._receive(say)
         if not self.enabled:
             self.silence(s, now)
             return
-        audible = (self._allowed(s) and not self.listener and
+        audible = (not defer and self._allowed(s) and not self.listener and
                    (inputs.background or any(inputs.visible(tab, now) for tab in inputs.pages)))
         prompt = s.current_prompt
         if self.speaker:
@@ -219,6 +219,8 @@ class Voice:
                         self.error = TTS_ERROR
                     self.speaker = self.playing = None
         # Consider each screen prompt just once, including those suppressed at birth.
+        if defer and not self.listener:
+            return
         if not prompt or prompt == self.seen:
             return
         self.seen = prompt

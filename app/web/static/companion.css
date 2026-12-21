@@ -1,0 +1,31 @@
+/* The desktop face lives in pet.css. Only the workbench controls live here. */
+.lb-dock,.lb-controls{display:flex;align-items:center;gap:7px}
+.lb-dock{margin-left:auto;min-width:0;gap:12px;font-size:12px;--accent:var(--blue)}
+.lb-controls button,.lb-controls select{font:inherit;color:inherit;min-height:32px;background:white;border:1px solid #dce0e7;border-radius:6px;padding:5px 9px;gap:5px}
+.lb-controls button:enabled:hover,.lb-controls select:hover{border-color:#93a6e9;background:#f7f9ff;color:var(--blue)}
+.lb-controls [data-partner=desktop]{border-color:transparent;gap:7px}
+.lb-controls [data-partner=connect],.lb-controls [data-partner=interrupt]{background:#eef2ff;border-color:#dce3ff;color:var(--blue);font-weight:600}
+.lb-controls [data-partner=off]{color:#a73838}
+.lb-dock[data-phase=listening]{--accent:#007c68}
+.lb-dock[data-phase=error]{--accent:#b33030}
+.lb-dock:is([data-phase=sleep],[data-phase=protected]){--accent:var(--muted)}
+.lb-hint{min-width:0;width:254px;color:var(--muted);font-size:11px;line-height:1.5}
+.lb-hint b{color:var(--accent);font-weight:600}
+.lb-hint b:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:6px;height:6px;vertical-align:2px;margin-right:6px}
+.lb-hint span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-dock + .tools{flex-shrink:0}
+.hdr:has(.lb-dock){height:auto;min-height:56px;padding-block:6px;flex-wrap:wrap}
+@media(max-width:1170px){
+  .lb-dock{order:3;width:100%;border-top:1px solid var(--rule);padding-top:8px}
+  .lb-hint{flex:1}
+}
+@media(max-width:800px){
+  .lb-dock,.lb-controls{flex-wrap:wrap;gap:6px}
+  .lb-hint{flex-basis:100%;width:auto}
+  .lb-hint span{display:inline;white-space:normal;margin-left:6px}
+  .lb-controls button,.lb-controls select{padding-inline:6px}
+}
+@media(max-width:440px){
+  .lb-controls svg{display:none}
+  .lb-controls button,.lb-controls select{padding-inline:4px}
+}

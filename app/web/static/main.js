@@ -1,3 +1,5 @@
+import {partnerUI} from './partner.js'
+import {createCompanion} from './companion.js'
 import {$, btn, render, esc} from './ui.js'
 import {center, coordinates, Frames} from './media.js'
 import {close, details, dialog, draft, evidence, confirmBox, toast} from './dialogs.js'
@@ -10,13 +12,14 @@ let state, csrf, stream, connected=false, ended=false, failures=0, order=0
 let retry, heartbeat, prompt, confirmAction, edit, pending=false, booting=false
 let visibilityGeneration=0, listening
 let historyPending=false, bookPending=false, previousView=''
+const partner = document.createElement && partnerUI(ui.tab,()=>csrf,send,createCompanion)
 const frames = new Frames(ui.tab, post, sample => {
   if (sample && state?.devices?.sampleOwner===ui.tab) {
     send('sample_abort').catch(error)
     toast('未能展示该帧，试播已中止。')
   }
 })
-const urgent = new Set(['stop_inputs','model_off','stop','finish','exit','pause','rest','cancel','camera_off',
+const urgent = new Set(['partner_off','stop_inputs','model_off','stop','finish','exit','pause','rest','cancel','think','camera_off',
                          'windows_off','background_off','sample_abort','dnd_on','voice_off','listen_stop','listen_cancel'])
 const pausePaint = () => new Promise(resolve=>requestAnimationFrame(resolve))
 const error = e => { if (!ended) toast(e.message || '本机工作台未响应，请检查连接。') }
@@ -37,9 +40,9 @@ async function post(data, keepalive=false) {
 }
 
 function subscription(visible) {
-  const onScreen = ['overview','devices'].includes(ui.screen)
+  const onScreen = !document.hidden && ['overview','devices'].includes(ui.screen)
   const auto = ui.screen==='overview' && state.open && (state.demo || state.devices.mode==='camera' || state.manual)
-  const chart = visible && (ui.screen==='overview' && state.open || ui.resources)
+  const chart = visible && !document.hidden && (ui.screen==='overview' && state.open || ui.resources)
     && (ui.charts ?? (auto || ui.resources))
   return {visible,screen:ui.screen,preview:visible&&onScreen?ui.preview:'',chart:!!chart}
 }
@@ -63,6 +66,7 @@ async function view(visible=!document.hidden, force=false, opening=false) {
 }
 
 function stop(message='助手已退出。再次运行 web.cmd 可重新打开。') {
+  partner?.close()
   ended=true
   connected=false
   clearInterval(heartbeat)
@@ -158,6 +162,7 @@ function receive(s) {
   }
   if (!state && s.sampleBoot) ui.screen='sample'
   state=s
+  partner?.update(s,connected)
   paint()
   readVoice().catch(error)
 }
@@ -191,7 +196,9 @@ async function readVoice() {
 
 async function send(op,args={},target=state,id=crypto.randomUUID()) {
   if (ended || !target || !connected) throw new Error('请等待工作台重新连接。')
-  if (pending && !urgent.has(op)) throw new Error('正在处理上一项操作。')
+  if (urgent.has(op) && op!=='listen_stop' && op!=='listen_cancel') partner?.stop()
+  if (pending && !urgent.has(op) && !(op==='phone_vision' && args.enabled===false))
+    throw new Error('正在处理上一项操作。')
   const owns=!pending
   if (owns) {
     pending=true
@@ -229,6 +236,8 @@ function disconnect(current) {
   if (ended || !current || current!==stream) return
   visibilityGeneration++
   listening=null
+  partner?.stop()
+  partner?.update(state,false)
   current.close()
   stream=null
   connected=false
@@ -257,6 +266,7 @@ function connect() {
     } catch { disconnect(current); return }
     if (ended) return
     connected=true
+    partner?.update(state,true)
     $('screen').dataset.connected='true'
     failures=0
     $('connection').hidden=true
@@ -285,7 +295,7 @@ async function go(screen) {
 }
 
 const bookOps = new Set(['save','edit','clear','pref','remove','restore','switch','reset'])
-const grants = new Set(['camera_on','windows_on','background_on','model_once','voice_on'])
+const grants = new Set(['camera_on','windows_on','background_on','model_once','phone_vision','voice_on'])
 
 // Remember what was approved. The current command version is read only at submission.
 function dialogContext() {
@@ -361,6 +371,13 @@ async function action(a, button) {
     listening=null
     return send(op)
   }
+  if (op==='phone_vision') {
+    const args={enabled:!s.model.visionEnabled,access:s.accessVersion,feed:d.feed}
+    if (!args.enabled) return send(op,args)
+    return confirm('开启持机视觉判断（35B 单帧）？',
+      '本轮每段连续持机满 10 秒，且无查资料许可或保护时，向 MAP 35B 发送 1 帧画面、任务类型和约定摘要。画面在内存中处理，不落盘。隐藏预览仍可触发。此开关不开麦，语音询问需另开实时语音伙伴。35B 缺少限免标记时仍可调用，请先核对 MAP 价格。关闭可撤销后续判断，已发送的画面无法收回。',
+      '允许单帧判断',op,args)
+  }
   if (op==='model_once') {
     confirmAction={op,origin:dialogContext(),args:{scope:s.scope,feed:d.feed,access:s.accessVersion,confirmed:true}}
     return dialog('只复核下一次持机', `<p class="small">仅在连续持机满 10 秒且没有登记许可时，发送一次文字到面壁 MAP 的 MiniCPM-V-4.7-1B。</p>
@@ -419,7 +436,7 @@ async function action(a, button) {
     if (s.epoch!==state?.epoch) return
     if (saved.epoch!==s.epoch || saved.version!==state.bookVersion)
       throw new Error('进度已更新，请重新打开草稿。')
-    const note=saved.notes?.find(([scope,name])=>scope===s.scope&&name===s.task)
+    const note=saved.notes?.find(([scope,name,,shown])=>scope===s.scope&&name===s.task&&shown!==2)
     return bookmark({step:note?.[2]||''})
   }
   if (['pref','clear','restore','edit','remove'].includes(op) &&
@@ -476,7 +493,7 @@ async function action(a, button) {
   if (op==='camera_on'||op==='camera') {
     if (d.mode==='camera') return send('camera_off')
     return confirm('开启'+d.label+'？',
-      '仅在本机分析在座、头向、手和手机，不保存画面。开启后仅在本页显示预览，可随时隐藏。暂停、休息、结束或停止采集都会释放相机。',
+      '在座、头向、手和手机由本机分析，画面不落盘。仅在语音中明确要求看图，或另行开启持机视觉判断后，才会向 MAP 发送单帧。开启后仅在本页显示预览，可随时隐藏。暂停、休息、结束或停止采集都会释放相机。',
       '开启并预览','camera_on',{confirmed:true})
   }
   if (op==='windows') {
@@ -557,6 +574,7 @@ function hide() {
   listening=null
   frames.clear()
   ui.preview=''
+  partner?.stop()
   view(false,true).catch(()=>{})
 }
 document.addEventListener('visibilitychange',()=>{
@@ -567,7 +585,9 @@ document.addEventListener('visibilitychange',()=>{
   }
 })
 window.addEventListener('pagehide',()=>{
-  hide()
+  partner?.stop()
+  view(false,true).catch(()=>{})
+  frames.clear()
   clearTimeout(retry)
   stream?.close()
   stream=null

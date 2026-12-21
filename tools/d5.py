@@ -166,7 +166,7 @@ def main():
         try:
             client = FreeTextClient(os.environ.pop("MAP_API_KEY", "").strip(),
                                     ROOT/"local"/"map-quota.sqlite3", free_on=args.verified_free,
-                                    consent=args.web, limit=10)
+                                    consent=args.web, limit=None)
             runtime = Path(os.environ["LOCALAPPDATA"])/"Liubai"/"web"
             launch("", ROOT/"local", runtime, os.startfile, map_client=client)
         except (ValueError, OSError, sqlite3.Error, RuntimeError):

@@ -1,10 +1,9 @@
 """One explicitly authorized, facts-only comparison of the pinned public pair."""
 from hashlib import sha256
 import json
-import re
 
 from adapters import map_api
-from adapters.minicpm import MODEL
+from adapters.minicpm import MODEL, paper_facts
 from app.web.models import ModelProvider
 from tools import d5, d5_vision as pair
 
@@ -25,15 +24,7 @@ PROMPT = (
 
 
 def local_action(facts):
-    if type(facts) is not dict or set(facts) != {"phone_in_hand", "paper_visible", "paper_detail"}:
-        raise ValueError("invalid fact fields")
-    hand, paper, detail = (facts[k] for k in ("phone_in_hand", "paper_visible", "paper_detail"))
-    if (any(v is not None and type(v) is not bool for v in (hand, paper))
-            or type(detail) is not str or not 1 <= len(detail) <= 96 or not detail.isprintable()
-            or not re.search(r"[\u4e00-\u9fff]", detail)
-            or (paper is False) != (detail.strip() == "无")
-            or (paper is None) != (detail.strip() == "不确定")):
-        raise ValueError("invalid fact values")
+    hand, paper = paper_facts(facts)
     if hand is not True or paper is None:
         return "uncertain"
     return "wait" if paper else "ask"

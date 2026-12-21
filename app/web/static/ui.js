@@ -32,16 +32,25 @@ const tierNames = {'MiniCPM-V-4.7-1B':'MiniCPM-V 1B 情境复核','MiniCPM-OCR':
                    'MiniCPM-V-4.7-35B-A3B':'MiniCPM-V 35B 纸面提取'}
 const actionNames = {ask:'询问', wait:'等待', silent:'静默', offer_bookmark:'建议保存进度',
                      suggest_break:'建议休息', save:'保存进度'}
+const visionActions = {wait:'静默', screen_only:'仅屏幕预告', voice_ask:'预告后按条件询问'}
+const scenes = {paper_lookup:'对照纸质资料', phone_distraction:'可能分心', working:'任务中', uncertain:'无法判断'}
 const resultNames = {pending:'等待返回', valid:'已返回', cancelled:'已取消', timeout:'超时',
   error:'请求失败', invalid_response:'响应无效', stale_or_revoked:'已失效', wrong_task:'任务已变更',
   blocked:'已阻止发送', connection_failed:'未能连接', evidence_changed:'证据已变化',
-  '429':'服务限流', too_large:'响应过长'}
+  '429':'服务限流', rate_limited:'服务限流', too_large:'响应过长', unavailable:'模型不可用',
+  camera_off:'相机已关闭', busy:'复核通道忙'}
 
 export function reviewText(r) {
   if (!r) return null
-  const name=(r.simulated?'离线替身 · ':'')+(tierNames[r.model] || r.model)
+  const name=(r.simulated?'离线替身 · ':'')+(r.phase==='vision'?'35B 持机判断':tierNames[r.model] || r.model)
   const timing=r.latencyMs==null?'':' · '+r.latencyMs+' ms'
   const result=resultNames[r.status] || (r.status?.startsWith('HTTP_')?'服务拒绝':'未知')
+  if (r.phase==='vision') {
+    const facts=r.scene ? [scenes[r.scene],r.paper_detail && '纸质资料 '+r.paper_detail].filter(Boolean).join(' · ') : result
+    const final=r.final ? (r.changed && r.status==='valid'?'改判为':'')+visionActions[r.final]+' '+r.final : ''
+    const chain=['本地候选 ask',name+' · '+facts,final].filter(Boolean).join(' → ')
+    return {name,timing,result,chain,final}
+  }
   const compare=r.comparison==='same'?'一致':r.comparison==='different'?'不同':'无可比建议'
   return {name,timing,result,compare,rule:actionNames[r.rule] || r.rule,advice:actionNames[r.proposal],
     final:actionNames[r.final]}
@@ -81,6 +90,7 @@ function header(s, ui) {
     s.voice?.recording && (s.voice.starting?'麦克风准备中':'麦克风录音中'),
     s.voice?.enabled && (s.voice.speaking?'正在播报':'语音已开启'),
     s.model?.phoneArmed && modelStatus(s),
+    s.model?.visionEnabled && (s.model.visionPending?'35B 判断中':'35B 单帧已启用'),
     d.background && '后台已授权', d.mode === 'sample' && '公开试播'].filter(Boolean)
   const badge = recording.length ? btn('devices', esc(recording.join(' · ')), 'link liveBadge') : ''
   put('tools',badge+btn('mode',`<i class="dot"></i>${s.demo?'模拟回放':'日常专注'}${i('down',13)}`,'online',
@@ -150,9 +160,9 @@ function updateCamera(s, ui) {
   const d = s.devices, live = d.mode === 'camera', sample = d.mode === 'sample'
   const wants = live && ui.preview === d.feed
   const locked = s.demo || sample || (s.open && !s.running)
-  const authorized = live || d.windows || s.voice?.recording || s.voice?.transcribing || s.voice?.speaking
+  const authorized = !!s.partner?.owner || live || d.windows || s.voice?.recording || s.voice?.transcribing || s.voice?.speaking
   const waiting = s.demo ? '模拟回放 · 不采集画面' : sample ? '公开样片在发起页播放' :
-    !live ? '摄像头已关闭' : !wants ? '已隐藏本页预览' : s.resources.level ? '预览因降载暂停' :
+    !live ? '摄像头已关闭' : !wants ? '已隐藏本页预览' :
       d.frames ? '等待新画面' : '正在加载本地模型'
   const suggestion = s.demo ? btn('events', '查看回放', 'plain') :
     live && !wants ? btn('preview','显示预览','plain') :
@@ -254,7 +264,7 @@ export function summary(s) {
       ${[['工作计时', clock(a.active_s,true)],['屏幕询问',a.reminders],['确认有用',a.useful],
         ['确认误扰',a.unwanted],['未评价',a.unconfirmed],['确认回到任务',a.recovered]].map(([k,v]) =>
         `<div><div class="label">${k}</div><b class="num">${v}</b></div>`).join('')}
-    </div><p class="small">本轮主动播报 ${a.voice_count ?? 0} 次，试听不计入。放下手机不计入回到任务。</p></section>`
+    </div><p class="small">本轮主动播报 ${a.voice_count ?? 0} 次，试听不计入。${a.quiet_returns?'预告期内放下手机 '+a.quiet_returns+' 次（无声拉回）。':''}放下手机不计入回到任务。</p></section>`
 }
 
 function homepage(s, ui) {
@@ -271,7 +281,7 @@ function rowsHTML(rows) {
   return rows.map(e => {
     const r=reviewText(e.review)
     const comparison=e.review?.comparison?'与本地规则'+r.compare:r?.compare
-    const review=r?`<small class="reviewLine">${esc(r.name)} · ${esc(r.result+r.timing)} · ${comparison}</small>`:''
+    const review=r?`<small class="reviewLine">${esc(r.chain ? r.chain+r.timing : r.name+' · '+r.result+r.timing+' · '+comparison)}</small>`:''
     const basis=e.basis==='minicpm'?'MiniCPM 复核':e.basis==='simulated_response'?'模拟响应':'本地规则'
     return btn('entry:'+e.id, `<time>${esc(e.time)}</time>
       <span class="description"><b>${esc(e.title)}</b><span>${esc(e.text)}${review}</span></span>
@@ -301,7 +311,7 @@ function track(values,y,color) {
 
 function plot(s,ui) {
   if (!s.timeline || ui.charts === false) {
-    return `<div class="pausedChart">${s.resources.level?'预览和图表因降载暂停':'近 60 秒时间轴已暂停'}
+    return `<div class="pausedChart">${s.resources.level?'图表因降载暂停':'近 60 秒时间轴已暂停'}
       ${s.resources.level?'':btn('charts','显示时间轴','link')}</div>`
   }
   return `<button class="chartlabels" data-a="chartInfo" aria-label="时间轴图例">
@@ -371,12 +381,13 @@ function devicePage() {
 
 function deviceState(s) {
   const armed=s.model?.phoneArmed
+  const vision=!!s.model?.visionEnabled
   const ready=s.model?.phoneEnabled && !s.demo
-  const canArm=s.running && s.devices.mode==='camera' && !s.protected && s.reliable &&
+  const canArm=!vision && s.running && s.devices.mode==='camera' && !s.protected && s.reliable &&
     !s.prompt && !s.manual && !s.allowance && !s.model?.phoneProcessed && s.permission==null
   const access=armed ? btn('model_off','撤销复核','outline danger') :
     ready ? btn('model_once','单次文字复核','outline','',!canArm) : btn('compare','规则对照','link')
-  const note=armed?'。可撤销待处理的复核。':ready?
+  const note=vision?'。持机视觉判断开启时，不能同时授权文字复核。':armed?'。可撤销待处理的复核。':ready?
     '。开始任务并单独开启相机，在无许可、无静默时可授权一次。':'。默认使用本地规则。'
   const v=s.voice || {}
   const speech=v.error ? esc(v.error) : !s.running || s.demo ? '开始日常任务后可开启。' :
@@ -388,26 +399,32 @@ function deviceState(s) {
           !v.enabled || !s.running || s.protected || !s.reliable || s.permission>0 || v.speaking || v.recording || v.transcribing)+
         toggle(v.enabled?'voice_off':'voice_on','播报',v.enabled,!v.enabled && (!s.running || s.demo))+'</div>')}
       ${setting('按键说话','在总览的「对话与约定」点击开始说话，最长 8 秒。音频只在本机内存中处理，停止后尝试执行指令。')}
-      ${setting('MiniCPM',modelStatus(s)+note,access)}
+      ${setting('MiniCPM-V 文字复核',modelStatus(s)+note,access)}
+      ${setting('MiniCPM-V 语音伙伴',s.partner?.owner?'本轮事件可唤醒 · 关麦断开可撤权。':'点顶部语音或桌面伙伴的小脸开始。本地转写，向 MAP 发送文本和任务状态，明确要求看桌面时发送单帧。')}
       ${setting('松果 CAM',boardStatus(s)+'。视线和亮度仅控制本页的模拟镜像。')}`)
   const d = source(s), active = d.mode==='camera', blocked = s.demo || d.mode==='sample' || s.open&&!s.running
+  const visionNote=armed?'请先撤销单次文字复核。':!active || !s.running?'请先开始日常任务并开启相机。':
+    s.model?.visionPending?'正在判断，可随时关闭。':s.allowance || s.permission>0?'查资料许可生效时不发图。':
+    vision?'本轮已开启。关闭相机或切换任务后重置。':'默认关闭。'
   put('permissions',head('输入与权限',btn('stop_inputs','停止采集','outline danger','',
-    !d.mode&&!d.windows&&!v.recording&&!v.transcribing&&!v.speaking))+
+    !d.mode&&!d.windows&&!v.recording&&!v.transcribing&&!v.speaking&&!s.partner?.owner))+
     (s.demo?'<p class="note">模拟回放不会开启设备。切换到日常专注后可单独授权。</p>':'')+
-    setting(esc(d.label),active ? '仅本机分析。隐藏预览后仍会采集。' : '默认关闭。仅分析在座、头向、手和手机。',
+    setting(esc(d.label),active ? '隐藏预览后仍会本机分析。主动要求看图和单独授权的持机判断仍可发送单帧。' : '默认关闭。可在工作台或语音中明确开启。',
       toggle('camera','相机',active,blocked&&!active))+
+    setting('持机视觉判断（35B 单帧）',visionNote+'启用后，每段连续持机满 10 秒且无许可时，向 MAP 35B 发送 1 帧画面、任务类型和约定摘要。画面不落盘，语音需另开。',
+      toggle('phone_vision','视觉判断',vision,!vision && (s.demo || !s.running || !active || armed)))+
     setting('Windows 活动统计',d.windows?esc(d.activity):'日常任务运行时可单独开启，只显示应用大类、空闲和切换次数。',
       toggle('windows','活动',d.windows,blocked||!s.running))+
-    setting('后台陪伴','页面隐藏时允许已开启的相机、活动统计和播报继续。麦克风不会后台录音。',
+    setting('后台陪伴','页面隐藏时允许已开启的相机、活动统计和播报继续。桌面伙伴可独立通话，隐藏控制台后继续感知仍需授权。',
       toggle('background','后台',d.background,blocked&&!d.background)))
   const [front, writing, dock] = d.calibrated
   put('calibration',head('本次校准',btn('cal_reset','重置校准','ghost','',!active))+
-    `<p class="sdesc">请保持单人入镜、面部清晰。分别保持下面的姿势一秒，再点对应按钮。</p>
+    `<p class="sdesc">请保持单人入镜、面部清晰。每个姿势等满 3 次分析再点对应按钮，通常约 3 秒，二级降载时约 6 秒。</p>
     <div class="actrow flex">
       ${btn('calibrate:screen',(front?'已记录 · ':'')+'看屏幕','outline','',!active)}
       ${btn('calibrate:notebook',(writing?'已记录 · ':'')+'低头写字','outline','',!active)}
     </div>`+
-    setting('手机放置区 · '+(dock?'已设置':'未设置'),'在本页预览中点击手机平时放置的位置。黄色为放置区，绿色为手机检测框。',
+    setting('手机放置区 · '+(dock?'已设置':'未设置'),'在本页预览中点击手机平时放置的位置。黄色为放置区，绿色为最近一次分析的手机框。',
       btn('dockCenter','设在画面中央','link','',!active||!d.preview))+
     `<p class="sdesc">输入诊断　${active?esc(d.inputStatus)+' · '+d.frames+' 帧 · '+(d.ms==null?'耗时待测':d.ms+' ms'):'视觉未开启'}</p>
     ${d.note?`<p class="note">${esc(d.note)}</p>`:''}`)
@@ -435,8 +452,8 @@ function memoryState(s,ui) {
   const title = head('保存的下一步 · '+b.notes.length,btn('clear','清空进度与偏好','ghost danger'))
   const info = `<p class="small">${s.demo?'仅保存在本次模拟中，切换或重置后清除。':'保存在本机。同名、同类型任务恢复时只提示一次。'}</p>`
   put('notes', title+info+(b.notes.map(([scope,task,step,shown],j) =>
-    setting(esc(scope)+'　'+esc(task),`${esc(step)}<br><span class="tiny">${shown?'已提示':'待接续'}</span>`,
-      `<div class="seg">${btn('restore:'+j,'继续')+btn('edit:'+j,'修改','ghost')+btn('remove:'+j,'删除','ghost danger')}</div>`)
+    setting(esc(scope)+'　'+esc(task),`${esc(step)}<br><span class="tiny">${shown===2?'已完成':shown?'已提示':'待接续'}</span>`,
+      `<div class="seg">${shown===2?'':btn('restore:'+j,'继续')}${btn('edit:'+j,'修改','ghost')+btn('remove:'+j,'删除','ghost danger')}</div>`)
   ).join('') || '<p class="note">还没有保存的下一步。</p>'))
 }
 
@@ -511,8 +528,8 @@ function resourceLine(s,ui) {
   const fps = !d.mode?'不适用':r.fps==null?'待测':r.fps.toFixed(2)
   $('bottom').hidden=false
   const label = modes[r.requested]+(r.level?' · 降载 '+r.level:r.warning?' · 系统预警':'')
-  put('resource',[label,'CPU '+cpu(p?.cpu),'私有工作集 '+mem(p?.ws),'FPS '+fps,
-    'API '+(s.summary.model_calls ?? '待测'),'松果 CAM '+boardStatus(s)].map(t=>`<span>${esc(t)}</span>`).join('')+i('down',13))
+  put('resource',[label,'CPU '+cpu(p?.cpu),'私有工作集 '+mem(p?.ws),'分析 FPS '+fps,
+    'API '+(s.summary.model_calls ?? '待测')+(s.partner?.calls?' · 双工 '+s.partner.calls:''),'松果 CAM '+boardStatus(s)].map(t=>`<span>${esc(t)}</span>`).join('')+i('down',13))
   $('resource').setAttribute('aria-expanded',!!ui.resources)
   $('diagnostics').hidden = !ui.resources
   if (!ui.resources) return
@@ -531,7 +548,8 @@ function resourceLine(s,ui) {
   put('diagnostics',head('资源与运行状态',toggle('charts','时间轴与趋势',ui.charts!==false && (ui.charts||d.charts)))+
     `<p class="small">请求档位　${modes[r.requested]}　　当前运行　${esc(actual.join(' · '))}</p>
     <p class="note">${r.effect}　${esc(r.reason)}　${r.level===3?'请在余量恢复后手动重开。':'系统退出预警且助手连续 60 秒在预算内，每次恢复一级。'}</p>`+
-    (r.warning?'<p class="small">系统提交比例达到 93.5% 或可用内存低于 1200 MiB。实时视觉目标下调至 3.25 FPS，二级降载时降至 2 FPS。公开样片仍按原媒体时间处理。</p>':'')+
+    (d.mode==='camera'?'<p class="small">查看预览时目标为 6 FPS。视觉分析通常每秒 1 次，出现手机候选或持续持机时每秒 2 次，二级降载时每 2 秒 1 次。</p>':'')+
+    (r.warning?'<p class="small">可用内存低于 768 MiB 或系统提交达到 95%。连续两次可用内存低于 450 MiB，或提交超过 97% 持续 30 秒，才会触发运行期内存保护停采。</p>':'')+
     part('业务后端','backend')+part('视觉子进程','vision')+
     setting('系统余量','可用物理内存与系统提交占比',mem(r.sample?.available_mib)+'　'+cpu(r.sample?.commit_pct))+
     setting('本档峰值与平均 CPU','单点峰值和滚动 60 秒均值',mem(r.peak||null)+'　'+cpu(r.average))+

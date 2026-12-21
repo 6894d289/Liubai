@@ -6,9 +6,9 @@ from math import ceil
 
 from adapters.replay import STORY, dispatch
 from app.presentation import countdown, entry_display, phone_label
-from coach.session import FRESHNESS, span
+from coach.session import span
 
-# Keep the Tk entry unchanged. An AST test compares this UI data with Window.event_page.
+# Menu order determines the event index sent by the replay controls.
 GROUPS = [
     ("只有一种线索",[("低头 15 秒","head_down",15),("望窗 10 秒","head_turn",10),
                    ("空闲 60 秒","idle",60),("光线不足","unknown",0,(),"dark")]),
@@ -96,7 +96,7 @@ def history_row(row, review=None):
 
 def decision(s):
     last = next(reversed(s.prompts), None)
-    fresh = s.manual_phone or s.phone_last is not None and s.now - s.phone_last <= FRESHNESS
+    fresh = s.manual_phone or s.phone_last is not None and s.now - s.phone_last <= s.camera_ttl
     held = int(s.now-s.phone_since) if s.phone_since is not None and fresh else None
     if held is not None and not s.manual_phone:
         held = int(s.phone_last-s.phone_since)

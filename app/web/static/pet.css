@@ -1,0 +1,97 @@
+* { box-sizing:border-box }
+html, body { margin:0; height:100%; overflow:hidden; background:transparent; user-select:none }
+body { display:grid; place-items:center; font:13px/17px "Microsoft YaHei UI",sans-serif }
+button { display:grid; place-items:center; padding:0; border:0; background:none; color:inherit; cursor:pointer }
+button:focus-visible { outline:2px solid #78caff; outline-offset:1px }
+
+/* 220 × 216 viewport leaves 54 px above the case and 16 px for its shadow. */
+#pet { position:relative; width:168px; height:146px; top:19px; --ink:#c1e1ff; --level:0 }
+#face {
+  width:100%; height:100%; position:relative; touch-action:none; border-radius:28px;
+  background:linear-gradient(165deg,#323846 -24%,#1e2433 24%,#141821 88%);
+  border:1px solid #171b24; isolation:isolate;
+  box-shadow:inset 0 1px 1px #fff5,inset 0 -3px 2px #070a10ab,inset 0 0 0 1px #ffffff14,
+    0 5px 10px -3px #0b112454,0 2px 3px #0b11242b;
+  transition:box-shadow .35s
+}
+#face::before {
+  content:""; position:absolute; inset:9px 8px 16px; border-radius:21px; z-index:-1;
+  background:linear-gradient(155deg,#fff1,transparent 47%),radial-gradient(ellipse at 50% 38%,#141c2d,#090e17);
+  box-shadow:inset 0 0 0 1px #060912,inset 0 2px 4px #0008,0 1px 1px #ffffff30
+}
+#face::after {
+  content:""; position:absolute; width:20px; height:3px; bottom:7px; border-radius:3px;
+  background:#090e16; box-shadow:0 1px #ffffff18
+}
+#face[aria-disabled=true] { cursor:grab }
+#pet.dragging #face { cursor:grabbing }
+#face svg {
+  width:144px; height:90px; margin-bottom:6px; color:var(--ink);
+  filter:drop-shadow(0 0 6px #71afff54); transition:opacity .4s,color .4s
+}
+#breath,#gaze,#eyes,#mouth,#smile,#waves { transform-origin:center; transform-box:fill-box }
+#gaze { transition:transform .52s cubic-bezier(.18,.82,.35,1); transform:var(--look,none) }
+#eyes { transition:transform .28s }
+#happy,#lids,#waves,#brows,#dots { display:none }
+[data-phase=quiet] #breath { animation:breathe 4.9s ease-in-out infinite }
+[data-phase=quiet][data-persona=lively] #breath { animation-duration:3.7s }
+[data-phase=protected] #breath { animation:breathe 6s ease-in-out infinite }
+[data-phase=protected] #face svg { opacity:.53 }
+[data-phase=protected] #eyes { transform:translateY(6px) scaleY(.38) }
+[data-phase=protected] #smile { transform:scale(.72,.55) }
+[data-phase=sleep] #face svg { opacity:.32 }
+:is([data-phase=sleep],[data-phase=speaking]) :is(#eyes,#smile), [data-phase=error] #smile { display:none }
+[data-phase=sleep] #lids,[data-phase=error] #brows { display:inline }
+#pet[data-phase=error] { --ink:#ffbaaa }
+[data-phase=error] #eyes { transform:scaleY(.65) }
+#pet[data-phase=preview] { --ink:#ffe3ac }
+#pet[data-phase=preview] #face { box-shadow:inset 0 0 0 1px #ffdda8b0,0 3px 14px #f7b25463 }
+[data-phase=thinking] #gaze { transform:translate(3px,-4px) }
+[data-phase=thinking] #dots { display:inline }
+#dots circle { animation:pulse 1.2s ease-in-out infinite }
+#dots circle:nth-child(2) { animation-delay:.15s }
+#dots circle:last-child { animation-delay:.3s }
+#pet[data-phase=listening] { --ink:#b3ffeb }
+[data-phase=listening] #eyes { transform:scale(1.07,1.12) }
+[data-phase=listening] #waves {
+  display:inline; opacity:calc(.5 + var(--level)*.5); transform:scaleY(calc(.75 + var(--level)*.7))
+}
+[data-phase=speaking] #happy { display:inline }
+#mouth { transform:scaleY(0) }
+[data-phase=speaking] #mouth { transform:scaleY(calc(.2 + var(--level)*.8)) }
+#mouth,#waves { transition:transform .065s linear }
+@keyframes breathe { 50% { transform:translateY(-1.5px) scale(1.012) } }
+@keyframes pulse { 0%,65%,100% { opacity:.3 } 30% { opacity:1 } }
+
+#bubble,#capsule {
+  position:absolute; left:50%; opacity:0; visibility:hidden; transform:translate(-50%,4px);
+  transition:opacity .16s,transform .16s,visibility .16s; backdrop-filter:blur(14px)
+}
+#bubble {
+  bottom:calc(100% + 8px); width:max-content; max-width:196px; padding:5px 12px;
+  border-radius:15px; background:#f5f9fff0; color:#1c2b42; text-align:center;
+  box-shadow:0 2px 8px #111c3830,inset 0 0 0 1px #fffc
+}
+#bubble span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; text-wrap:balance }
+#bubble::after {
+  content:""; position:absolute; left:calc(50% - 6px); top:100%;
+  border:6px solid transparent; border-top-color:#f5f9fff0
+}
+#capsule {
+  bottom:-5px; display:flex; gap:4px; border-radius:20px; padding:3px;
+  color:#edf4ff; background:#333e51db; border:1px solid #ffffff38;
+  box-shadow:0 3px 7px #080b1340; transition-delay:.8s
+}
+#bubble.show, #pet:not(.dragging):hover #capsule, #pet:has(:focus-visible) #capsule {
+  opacity:1; transform:translateX(-50%); visibility:visible
+}
+#pet:hover #capsule { transition-delay:.12s }
+#pet.dragging #capsule { transition:none }
+#capsule button { width:28px; height:28px; border-radius:50% }
+#capsule button:hover:enabled { background:#ffffff23 }
+#capsule button:disabled { opacity:.44; cursor:default }
+#capsule button[aria-pressed=true] { color:#ffda8f; background:#584e40 }
+#voice[data-action=interrupt],#voice[data-action=off] { color:#ffb8ae; background:#fa806e20 }
+@media (prefers-reduced-motion:reduce) {
+  #pet * { transition:none; animation:none }
+}

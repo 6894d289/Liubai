@@ -53,6 +53,27 @@ class Notebook:
             conn.execute("INSERT OR REPLACE INTO notes VALUES (?,?,?,?,0)",
                          (scope, clean(task), clean(step, 140), datetime.now().isoformat(timespec="seconds")))
 
+    # Existing notes use shown=0 (pending) or 1 (shown). A completed task
+    # keeps its editable note but cannot be resumed, even after a restart.
+    def finish(self, scope, task):
+        if self.exists:
+            with self.db as conn:
+                conn.execute("UPDATE notes SET shown=2 WHERE scope=? AND task=?", (scope, clean(task)))
+
+    def completed(self, scope, task):
+        return self.exists and self.db.execute(
+            "SELECT 1 FROM notes WHERE scope=? AND task=? AND shown=2", (scope, clean(task))).fetchone() is not None
+
+    def edit(self, scope, task, step):
+        if self.exists:
+            with self.db as conn:
+                edited = conn.execute("""UPDATE notes SET next_step=?, saved=?,
+                    shown=CASE WHEN shown=2 THEN 2 ELSE 0 END WHERE scope=? AND task=?""",
+                    (clean(step, 140), datetime.now().isoformat(timespec="seconds"), scope, clean(task)))
+                if edited.rowcount:
+                    return
+        raise ValueError("这项进度已不存在。")
+
     def take_once(self, scope, task):
         if not self.exists:
             return None
