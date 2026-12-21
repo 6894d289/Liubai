@@ -84,7 +84,7 @@ def reduce_phase(phase, blank=None, *, chrome=False):
         data["encodes"]=stop["encoded"]-start["encoded"]
         data["rate_reduction_starts"]=stop["reductions"]-start["reductions"]
         data["rate_reduced_s"]=round(stop["reduced_s"]-start["reduced_s"],3)
-        data["rate_was_reduced_at_start"]=start["target_hz"]==3.25 and bool(start.get("feed"))
+        data["rate_was_reduced_at_start"]=start["target_hz"] in (.5,3.25) and bool(start.get("feed"))
         data["level_seconds"]={str(level):round(sum(x["interval"] for x in rows if x.get("level")==level),3)
                                for level in range(4)}
         data["requested_counts"]={m:sum(x["request"]==m for x in rows) for m in LIMITS}
@@ -96,9 +96,13 @@ def reduce_phase(phase, blank=None, *, chrome=False):
              x["feed"]=="camera" and x["authorized"] and x["preview"]==(mode=="full")
              and x["charts"]==(mode=="full"))
             for x in rows)
+        # Historical runs sampled inference and preview together at 4 Hz.
+        separate=any(x["target_hz"] in (.5,1,2) and x["feed"] for x in rows)
+        analysis_ok=.9<=fps<=2.1 if separate else 3<=fps<=5
+        preview_ok=5*duration<=data["encodes"]<=6.5*duration if separate else data["encodes"]>0
         data["function_ok"]=(data["normal_points"]==len(rows) and
-                           (mode=="idle" and not measured or mode!="idle" and 3<=fps<=5)
-                           and (data["encodes"]>0 if mode=="full" else data["encodes"]==0))
+                           (not measured if mode=="idle" else analysis_ok)
+                           and (preview_ok if mode=="full" else data["encodes"]==0))
         if mode=="full" and chrome:
             painted=[p.get("displayed_frame") for p in rows]
             data["visible_draw_points"]=sum(v is not None for v in painted)
@@ -111,6 +115,7 @@ def reduce_phase(phase, blank=None, *, chrome=False):
         data["last_ws"] = combine(stop,"ws",blank,chrome)
         data["degraded"]=[]
         for label,part in (("system_target_3.25", [r for r in rows if r["target_hz"]==3.25 and r["feed"]]),
+                           ("analysis_0.5", [r for r in rows if r["target_hz"]==.5 and r["feed"]]),
                            ("application_shedding", [r for r in rows if r["level"]])):
             if part:
                 data["degraded"].append(dict(group=label,n=len(part),cpu=totals(part,"cpu",blank,chrome),
@@ -183,47 +188,20 @@ def reduce_run(raw):
     return out
 
 
-def reduce_tk(raw):
-    out=dict(started=raw["started"],finished=raw["finished"],reason=raw["reason"],
-             elapsed=raw["elapsed_s"],test_only=raw["quick"],phases={},transitions=raw["switches"])
-    for name,value in raw["phases"].items():
-        rows=value["samples"]
-        if not rows:
-            continue
-        mode={"idle":"idle","released":"idle","background":"background","preview":"full"}[name]
-        def split(key):
-            return stats(100*(b[key]-a[key])/(b["sample_clock"]-a["sample_clock"])/raw["logical_processors"]
-                         for a,b in zip(rows,rows[1:]))
-        def get(key):
-            return stats(v.get(key) for v in rows)
-        system=stats(100*(1-(b["system_idle"]-a["system_idle"])/(b["system_total"]-a["system_total"]))
-                     for a,b in zip(rows,rows[1:]) if b["system_total"]>a["system_total"])
-        cpu=get("cpu_pct")
-        ws=get("private_ws_mib")
-        out["phases"][name]=dict(complete="elapsed_s" in value,n=len(rows),elapsed=rows[-1]["elapsed_s"],
-            watts_source=sorted({row["power"] for row in rows}),frames=value.get("frames"),shown=value.get("previewed"),
-            cpu=cpu,ws=ws,request=mode,backend_cpu=split("backend_cpu_s"),vision_cpu=split("vision_cpu_s"),
-            backend_ws=get("tk_ws_mib"),vision_ws=get("worker_ws_mib"),load=system,
-            available=get("available_mib"),commit=get("commit_pct"),
-            budget=limits(mode,cpu,ws),fps=value.get("fps"),reduced_s=value.get("reduced_s"),
-            reductions=value.get("reductions"),capture_p95=value.get("capture_to_tk_ms_p95"),
-            dispatch=get("idle_dispatch_ms"))
-    return out
-
-
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ("control","headless","tk","integrated"):
+    cases = ("control", "headless", "integrated")
+    for name in cases:
         parser.add_argument("--"+name,type=Path)
     parser.add_argument("--out",required=True,type=Path)
     args=parser.parse_args()
     summary=dict(method="inclusive p95, blank time-series arithmetic mean, nonnegative per-point differences, simultaneous process totals")
-    for key in ("control","headless","tk","integrated"):
+    for key in cases:
         path=getattr(args,key)
         if not path:
             continue
         raw=json.loads(path.read_text(encoding="utf8"))
-        item=reduce_tk(raw) if key=="tk" else reduce_run(raw)
+        item=reduce_run(raw)
         item["evidence"]=path.name
         summary[key]=item
     with args.out.open("x", encoding="utf8") as file:

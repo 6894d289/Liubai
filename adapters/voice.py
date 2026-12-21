@@ -173,7 +173,7 @@ def _decode(backend, model, pcm):
     return re.sub(r"<\|.*?\|>", "", stream.result.text).strip()
 
 
-def _record(stop, ready):
+def _record(stop, ready, on_ready=None):
     import sounddevice as sd
 
     parent = mp.parent_process()
@@ -187,7 +187,7 @@ def _record(stop, ready):
             status.input_overflow = False  # A dropped block need not discard the utterance.
         if status:
             interrupted = True
-        if interrupted or (deadline is not None and monotonic() >= deadline):
+        if interrupted or stop.is_set() or (deadline is not None and monotonic() >= deadline):
             raise sd.CallbackAbort
         pcm.extend(data[:MAX_BYTES - len(pcm)])
         if len(pcm) >= MAX_BYTES:
@@ -205,6 +205,8 @@ def _record(stop, ready):
             stream.start()
             ready.set()
             deadline = monotonic() + MAX_SECONDS
+            if on_ready and not stopped():
+                on_ready()
             while not stopped() and (seconds := deadline - monotonic()) > 0:
                 stop.wait(min(.05, seconds))
             stream.abort()
@@ -215,16 +217,28 @@ def _record(stop, ready):
     return bytes(pcm)
 
 
-def _listen(pipe, stop, ready, decoding, backend, idle_seconds):
-    model = None
+def _listen(pipe, stop, ready, decoding, backend, idle_seconds, warm=False):
+    model = loading = None
+
+    def preload():
+        # Overlap cold model verification/loading with the first recording.
+        # Never wait for it until the input stream has actually closed.
+        nonlocal loading
+        from concurrent.futures import ThreadPoolExecutor
+        pool = ThreadPoolExecutor(max_workers=1)
+        loading = pool.submit(_load_model, backend)
+        pool.shutdown(wait=False)
+
     try:
+        if warm:
+            preload()  # An authorized browser call supplies PCM, never a capture request.
         while pipe.poll(idle_seconds):
             pcm = pipe.recv()
             samples = []
             problem = "麦克风不可用或被占用，请检查权限，或改用文字和按钮。"
             try:
                 if pcm is None:
-                    pcm = _record(stop, ready)
+                    pcm = _record(stop, ready, preload if model is None else None)
                     if not mp.parent_process().is_alive():
                         return
                 elif os.name == "nt":  # Only injected PCM requests collect diagnostics.
@@ -232,8 +246,9 @@ def _listen(pipe, stop, ready, decoding, backend, idle_seconds):
                     samples.append(process_mib()["private_ws_mib"])
                 decoding.set()
                 problem = "本地语音识别失败，请检查语音依赖和模型，或改用文字和按钮。"
-                if pcm and model is None:
-                    model = _load_model(backend)
+                if model is None and (loading or pcm):
+                    model = loading.result() if loading else _load_model(backend)
+                    loading = None
                 if samples:
                     samples.append(process_mib()["private_ws_mib"])
                 text = _decode(backend, model, pcm) if pcm else ""
@@ -266,12 +281,18 @@ class Listener:
         self._start(None)
 
     def decode_pcm(self, pcm):
-        """Decode test PCM through the same worker without touching PortAudio."""
+        """Decode supplied PCM through the same worker without touching PortAudio."""
         if not isinstance(pcm, bytes) or len(pcm) % 2 or len(pcm) > MAX_BYTES:
             raise ValueError("需要不超过 8 秒的 16 kHz 单声道 16 位 PCM。")
         self._start(pcm)
 
-    def _spawn(self):
+    def preload(self):
+        """Overlap model loading with the first phrase of an authorized browser call."""
+        if self.process is None:
+            self._spawn(warm=True)
+            self.idle_until = monotonic() + IDLE_SECONDS
+
+    def _spawn(self, *, warm=False):
         backend = os.environ.get("LIUBAI_ASR", DEFAULT_ASR)
         if backend not in ("sensevoice", "vosk"):
             raise ValueError("请检查 LIUBAI_ASR。")
@@ -279,7 +300,7 @@ class Listener:
         self.halt, self.opened, self.decoding = ctx.Event(), ctx.Event(), ctx.Event()
         self.out, child = ctx.Pipe()
         worker = ctx.Process(target=_listen, daemon=True,
-                             args=(child, self.halt, self.opened, self.decoding, backend, IDLE_SECONDS))
+                             args=(child, self.halt, self.opened, self.decoding, backend, IDLE_SECONDS, warm))
         try:
             worker.start()
             self.process = worker

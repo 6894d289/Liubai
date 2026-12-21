@@ -8,6 +8,11 @@ from statistics import median
 from adapters.vision import Box, Frame
 
 
+def analysis_ttl(interval):
+    """Time to receive two scheduled analyses plus inference and delivery jitter."""
+    return max(1.25, 2 * interval + .5)
+
+
 @dataclass(frozen=True)
 class Cue:
     kind: str
@@ -56,6 +61,7 @@ class Tracker:
     def __init__(self, calibration=None):
         self.cal = calibration or Calibration()
         self.history = deque(maxlen=12)
+        self.interval = .25
         self.at = self.empty_at = None
         self.pose = "waiting"
         self.pose_candidate = None
@@ -80,12 +86,14 @@ class Tracker:
     def calibrate(self, name, now):
         if name not in ("screen", "notebook"):
             raise ValueError("未知姿势")
-        points = [pt for ts, pt in self.history if 0 <= now-ts <= 1.6]
-        if len(points) < 3 or self.at is None or now-self.at > .9:
-            raise ValueError("请保持单人入镜，面部清晰，姿势稳定一秒后再试。")
+        # The moving window must still contain three real measurements between ticks.
+        window = max(1.6, 3 * self.interval + .5)
+        points = [pt for ts, pt in self.history if 0 <= now-ts <= window]
+        if len(points) < 3 or self.at is None or not 0 <= now-self.at <= max(.9, self.interval + .5):
+            raise ValueError("请保持单人入镜、面部清晰，等待连续 3 次姿势采样后再试。")
         center = tuple(round(median(vals), 1) for vals in zip(*points))
         if max(dist(center, pt) for pt in points) > 7:
-            raise ValueError("姿势变化较大，请保持一秒后再试。")
+            raise ValueError("姿势变化较大，请保持稳定后再试。")
         other = self.cal.screen if name == "notebook" else self.cal.notebook
         if other and dist(center, other) < 6:
             raise ValueError("与另一姿势太接近，请调整角度再试。")
@@ -141,7 +149,7 @@ class Tracker:
             self.blink_sent = True
         return cues
 
-    def _phone_events(self, frame, now):
+    def _phone_events(self, frame, now, max_gap):
         box = frame.phone
         old = self.phone
         events = []
@@ -152,7 +160,9 @@ class Tracker:
         conflict = (box and frame.local_check and box.score < .58
                     and self.last_book is not None and now-self.last_book <= 2.5)
         # Occlusion breaks continuity. The absence of a box does not prove a return.
-        if self.last_contact is not None and now-self.last_contact > .80:
+        # A longer scheduled wait is valid only if this frame confirms contact.
+        contact = box and frame.contact and not frame.ambiguous and not conflict
+        if self.last_contact is not None and now-self.last_contact > (max_gap if contact else .8):
             if self.last_emit is not None:
                 events.append(Cue("phone_lost"))
             self.held_since = self.last_contact = self.last_emit = None
@@ -215,11 +225,16 @@ class Tracker:
             events.append(Cue("phone_held", duration, tuple(flags)))
         return events
 
-    def process(self, frame: Frame, now, signals=()):
+    def process(self, frame: Frame, now, signals=(), *, interval=.25):
         if self.at is not None and now <= self.at:
             return []
         gaps = []
-        if self.at is not None and now-self.at > .8:
+        # The previous frame scheduled this one. A slower next interval cannot
+        # retroactively cover a dropped frame or a loss of hand contact.
+        max_gap = max(.8, self.interval + .4)
+        contact_gap = max_gap if self.last_contact == self.at else .8
+        self.interval = interval
+        if self.at is not None and now-self.at > max_gap:
             if self.last_emit is not None:
                 gaps.append(Cue("phone_lost"))
             self._clear_motion()
@@ -243,4 +258,4 @@ class Tracker:
         self.empty_at = None
         self.history.append((now, frame.pose))
         events = self._pose_events(frame, now, signals)
-        return gaps+events+self._phone_events(frame, now)
+        return gaps+events+self._phone_events(frame, now, contact_gap)

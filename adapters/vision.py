@@ -43,7 +43,7 @@ class Frame:
 
 
 def fit_bgr(cv, pixels):
-    """One resize for both local inference and the optional thumbnail."""
+    """Bound local inference size independently of live preview and desk requests."""
     h, w = pixels.shape[:2]
     if max(w, h) <= 768:
         return pixels
@@ -178,7 +178,7 @@ class Vision:
         def asset(name):
             return mp.tasks.BaseOptions(model_asset_path=str(vision_assets.DIR / name))
 
-        # Independent images make occlusion and discontinuities explicit at 4 Hz.
+        # Independent images keep occlusions explicit across different sampling rates.
         try:
             self.face = self.stack.enter_context(tasks.FaceLandmarker.create_from_options(
                 tasks.FaceLandmarkerOptions(asset("face_landmarker.task"), num_faces=2,
@@ -238,7 +238,7 @@ class Vision:
                 candidates.append(box)
         return candidates
 
-    def analyze(self, bgr, *, local_check=True):
+    def analyze(self, bgr, *, local_check=True, live=False, tracking=False):
         cv, mp = self.cv, self.mp
         if bgr is None or bgr.ndim != 3 or min(bgr.shape[:2]) < 64 or bgr.shape[2] != 3:
             return Frame("covered")
@@ -277,9 +277,11 @@ class Vision:
         if len(people) > 1:
             return Frame("multiple", faces=count, people=len(people))
         phone = max(phones, key=lambda p: p.score, default=None)
-        # When the face is out of frame, hands can still rule out an empty desk.
-        # Tracker separately requires a clear single face before reporting a grip.
-        hand_result = self.hands.detect(image).hand_landmarks
+        # Live tracking can recover a missed phone via the hand crop. Public replays
+        # and offline evaluations always retain their original full-frame checks.
+        hand_result = ()
+        if not live or phone is not None or tracking:
+            hand_result = self.hands.detect(image).hand_landmarks
         ambiguous = len(phones) > 1
         checked = False
         if (local_check and count and hand_result and not ambiguous and not books

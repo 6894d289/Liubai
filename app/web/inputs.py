@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import math
 import secrets
 
-from adapters.camera import CameraFeed, MemoryGuard
+from adapters.camera import CameraFeed, IMAGE_TTL, MemoryGuard
 from app.presentation import phone_readout
 from app.sensors import Sensors
 from coach.sensing import Calibration, POSE_TEXT
@@ -51,11 +51,13 @@ class Inputs:
         self.started = 0.
         self.number = 0
         self.feed_id = ""
+        self.camera_tab = None
         self.preview_since = 0.
         self.clear_frame()
         self.owner = None
         self.result = None
         self.phone = ""
+        self.phone_box = None
         self.note = ""
         self.interrupted = False
         self.changed = False
@@ -65,11 +67,17 @@ class Inputs:
         self.frame_key = ""
         self.expires = 0.
 
+    def desk_frame(self, now) -> tuple[str, bytes | None]:
+        return self.sensors.desk_frame(now)
+
+    def cancel_desk_frame(self):
+        self.sensors.cancel_desk_frame()
+
     def view(self, tab, data, now):
         order = data["order"]
         screen = data["screen"]
         if (type(order) is not int or not 0 < order < 2**53 or
-                screen not in ("overview", "devices", "sample", "memory", "events") or
+                screen not in ("overview", "devices", "sample", "memory", "events", "pet") or
                 type(data.get("visible")) is not bool or type(data.get("chart")) is not bool
                 or not isinstance(data.get("preview"), str)):
             raise ValueError("无效页面状态")
@@ -102,6 +110,7 @@ class Inputs:
 
     def stop(self, reason="", *, all_sources=True, complete=False, protective=False):
         self.reset_preview()
+        self.camera_tab = None
         if self.owner:
             result = self.result
             result["status"] = "complete" if complete else "aborted"
@@ -114,6 +123,7 @@ class Inputs:
             self.sensors.stop_camera()
         self.feed_id = ""
         self.phone = ""
+        self.phone_box = None
         self.interrupted = protective
         self.note = reason
         self.changed = True
@@ -134,17 +144,31 @@ class Inputs:
                     p.lost = now
                     self.changed = True
                 if now-p.lost < GRACE:
-                    grace = True
+                    grace |= p.screen != "pet"
                 else:
                     p.visible = False
                 continue
             p.lost = None
-            visible.add(tab)
+            # A visible pet alone never grants general background access.
+            if p.screen != "pet":
+                visible.add(tab)
         s = self.sensors
+        # Only set_camera can bind its newly opened camera to this visible pet.
+        if self.camera_tab:
+            call = self.bridge.call
+            if (not call or call.stop.is_set() or call.tab != self.camera_tab
+                    or self.camera_tab != self.bridge.pet_tab or not self.visible(self.camera_tab, now)):
+                self.camera_tab = None
+                self.cancel_desk_frame()
         if self.owner and (self.owner not in visible or self.pages[self.owner].screen != "sample"):
             self.stop("试播页已隐藏或断开，已中止。")
         elif not visible and not grace and s.active and not self.background:
-            self.stop("没有可见页面，已停止采集。恢复时请手动开启。")
+            if self.camera_tab and s.mode == "camera":
+                if s.windows:
+                    s.stop_windows()
+                    self.changed = True
+            else:
+                self.stop("没有可见页面，已停止采集。恢复时请手动开启。")
         viewers = frozenset(t for t in visible if self.feed_id and
                             self.pages[t].preview == self.feed_id and
                             self.pages[t].screen in ("overview", "devices"))
@@ -160,7 +184,7 @@ class Inputs:
             self.stop("为降低负载已中止试播，未完整展示。", protective=True)
         if self.owner and self.meta and now >= self.expires:
             self.stop("未及时收到绘制确认，试播已中止。")
-        if budget.level or not s.feed:
+        if not s.feed:
             viewers = frozenset()
         if self.charts != (chart and not budget.level):
             self.charts = chart and not budget.level
@@ -295,7 +319,10 @@ class Inputs:
             return None
         if not packet:
             return None
-        self.phone = phone_readout(s.tracker, packet.facts)
+        if packet.facts is not None:
+            self.phone = phone_readout(s.tracker, packet.facts)
+            self.phone_box = bounds(packet.facts.phone)
+            self.changed = True
         if self.owner:
             pts = packet.media_time
             # Fallback MP4 has native frame timestamps rounded to the nearest source frame.
@@ -309,18 +336,20 @@ class Inputs:
             self.result["frames"].append((pts, label))
             self.result["counts"][label] += 1
             self.result["longest"] = round(s.longest_grip, 2)
-        if self.encoding and packet.preview and (self.owner or packet.at >= self.preview_since):
+        if self.encoding and packet.preview and (self.owner or
+                packet.at >= self.preview_since and now-packet.at <= IMAGE_TTL):
             self.number += 1
             self.png = packet.preview
-            self.meta = dict(n=self.number, index=s.frames, pts=packet.media_time,
-                             phone=bounds(packet.facts.phone), dock=bounds(s.tracker.cal.dock))
+            self.meta = dict(n=self.number, index=s.frames if self.owner else self.number,
+                             pts=packet.media_time, phone=self.phone_box if s.fresh(now) else None,
+                             dock=bounds(s.tracker.cal.dock))
             self.frame_key = secrets.token_urlsafe(16) if self.owner else ""
-            self.expires = now+ACK_TIMEOUT if self.owner else packet.at+1.25
+            self.expires = now+ACK_TIMEOUT if self.owner else packet.at+IMAGE_TTL
             self.changed = True
-        elif self.meta is not None:
+        elif packet.facts and packet.facts.quality == "disconnected":
             self.clear_frame()
             self.changed = True
-        if mode == "camera" and s.s.running:
+        if packet.facts is not None and mode == "camera" and s.s.running:
             value = (1 if s.tracker.phone == "held" else 0 if s.tracker.phone == "dock" or
                      s.tracker.phone in ("none", "book") and not s.tracker.last_grip else -1)
             return max(0, s.s.now-(now-packet.at)), value
@@ -328,7 +357,7 @@ class Inputs:
     def info(self, now):
         s = self.sensors
         track, cal = s.tracker, s.tracker.cal
-        fresh = s.last_packet is not None and (s.mode == "sample" or now-s.last_packet <= 1.25)
+        fresh = s.fresh(now)
         return dict(mode=s.mode, feed=self.feed_id, label=self.source_label, windows=bool(s.windows),
                     activity=s.activity.text() if s.windows else "", background=self.background,
                     encoding=self.encoding, charts=self.charts, preview=self.meta, note=self.note,

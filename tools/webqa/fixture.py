@@ -60,7 +60,7 @@ class SyntheticFeed:
 
 @contextmanager
 def stills(counts, cv, mode):
-    """Same verified 60 s SCENES and read timing as the Tk control, without importing Tk."""
+    """Replay verified stills on the 60-second SCENES timeline."""
     assert mode == "camera"
     start, last, pixels = time.monotonic(), None, None
 
@@ -105,7 +105,7 @@ def safe_worker(source, counts, trace, mode, out, halt, show, status, slow=None)
         return
 
     assert source == "stills" and mode == "camera"
-    encode, target = camera.preview_png, camera.MemoryGuard.target_hz
+    encode, target = camera.preview_png, camera.analysis_interval
     system_sample = camera.system_sample
 
     def observe_system():
@@ -123,20 +123,20 @@ def safe_worker(source, counts, trace, mode, out, halt, show, status, slow=None)
         counts[5] += 1
         return encode(cv, pixels)
 
-    def rate(perf):
-        hz, now = target(perf), time.monotonic()
-        if hz < 4 and not counts[2]:
+    def rate(facts, previous_phone, slow):
+        interval, now = target(facts, previous_phone, slow), time.monotonic()
+        if slow and not counts[2]:
             counts[1] += 1
             counts[2] = now
-        if hz == 4 and counts[2]:
+        if not slow and counts[2]:
             counts[3] += now-counts[2]
             counts[2] = 0
-        counts[4] = hz
-        return hz
+        counts[4] = 1 / interval
+        return interval
 
     with (patch.object(cv2, "VideoCapture", disabled), patch.object(camera, "capture", partial(stills, counts)),
           patch.object(camera, "system_sample", observe_system),
-          patch.object(camera.MemoryGuard, "target_hz", staticmethod(rate)),
+          patch.object(camera, "analysis_interval", rate),
           patch.object(camera, "preview_png", monitor)):
         camera._worker("camera", out, halt, show, status, slow)
 
@@ -222,14 +222,14 @@ def run(config, commands):
     def begin(sensors, mode, at):
         start_camera(sensors, mode, at)
         if fx.source=="stills" and mode=="camera" and sensors.feed:
-            # Equal to the fixed calibration in vision_window_check.attach().
+            # Fixed phone placement for the public stills.
             sensors.tracker.cal.set_dock(.51, .81)
 
     def recorder(sensors, packet, now):
         accepted = consume(sensors, packet, now)
         if accepted and sensors.mode == "sample":
             fx.received.append([sensors.frames, packet.media_time])
-        elif accepted:
+        elif accepted and packet.facts is not None:
             fx.stats["consumed"] += 1
         return accepted
 

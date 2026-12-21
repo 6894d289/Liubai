@@ -205,6 +205,42 @@ class VoicePolicyTests(TestCase):
 
 
 class OfflineAudioTests(TestCase):
+    def test_cold_load_overlaps_capture_but_never_delays_stream_close(self):
+        stop, ready, decoding = Event(), Event(), Event()
+        loading, closed = Event(), Event()
+        pipe, stream, model = Mock(), Mock(), object()
+        pipe.poll.side_effect = [True, True, False]
+        audio = SimpleNamespace(CallbackAbort=RuntimeError, RawInputStream=Mock(return_value=stream))
+
+        def request():
+            for event in (stop, ready, decoding):
+                event.clear()
+            return None  # A button press, never injected PCM.
+
+        def load(backend):
+            self.assertTrue(ready.is_set())
+            loading.set()
+            self.assertTrue(closed.wait(2))
+            return model
+
+        def capture(_):
+            self.assertTrue(loading.wait(2))
+            callback = audio.RawInputStream.call_args.kwargs["callback"]
+            callback(b"AB", 1, None, False)
+            stop.set()
+            with self.assertRaises(audio.CallbackAbort):
+                callback(b"CD", 1, None, False)
+
+        pipe.recv.side_effect = request
+        stream.close.side_effect = closed.set
+        with patch.dict(sys.modules, sounddevice=audio), patch.object(voice.mp, "parent_process"), \
+                patch.object(stop, "wait", capture), patch.object(voice, "_load_model", side_effect=load) as warm, \
+                patch.object(voice, "_decode", return_value="取消") as decode:
+            voice._listen(pipe, stop, ready, decoding, "sensevoice", 60)
+        warm.assert_called_once_with("sensevoice")
+        self.assertEqual(stream.close.call_count, 2)
+        self.assertEqual([call.args for call in decode.call_args_list], [("sensevoice", model, b"AB")] * 2)
+
     def test_pcm_clamp_deadline_and_portaudio_options_with_fake_stream(self):
         stop, ready = Event(), Event()
         audio = SimpleNamespace(CallbackAbort=RuntimeError)

@@ -77,10 +77,12 @@ class WindowsProbe:
         finally:
             self.close_handle(handle)
 
-    def read(self):
+    def idle_seconds(self):
         info = LastInput(ct.sizeof(LastInput), 0)
-        idle = elapsed_ticks(self.ticks(), info.dwTime) if self.last_input(ct.byref(info)) else None
-        return idle, self._category()
+        return elapsed_ticks(self.ticks(), info.dwTime) if self.last_input(ct.byref(info)) else None
+
+    def read(self):
+        return self.idle_seconds(), self._category()
 
 
 @dataclass

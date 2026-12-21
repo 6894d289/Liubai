@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from adapters.activity import Activity, WindowsProbe
-from adapters.camera import CameraFeed, MESSAGES
+from adapters.camera import CameraFeed, IMAGE_TTL, MESSAGES
 from adapters.sources import CAMERA, WINDOWS
-from coach.sensing import Tracker, PHONE_TEXT, POSE_TEXT
+from coach.sensing import Tracker, PHONE_TEXT, POSE_TEXT, analysis_ttl
 
 
 class Sensors:
@@ -25,6 +25,7 @@ class Sensors:
         self.rate = self.ms = 0
         self.last_packet = None
         self._logged_activity = None
+        self._desk_since = self._desk_jpeg = None
 
     @property
     def active(self):
@@ -38,8 +39,13 @@ class Sensors:
     def allowed(self):
         return not self.s.open or self.s.running
 
+    def fresh(self, now):
+        return self.last_packet is not None and (
+            self.mode == "sample" or 0 <= now-self.last_packet <= analysis_ttl(self.tracker.interval))
+
     def begin(self, at):
         """A new task may keep an explicitly opened camera, never a previous observation."""
+        self.cancel_desk_frame()
         if self.mode == "sample":
             self.stop_camera()
         self.after = at
@@ -90,6 +96,7 @@ class Sensors:
         self.note = ""
 
     def stop_camera(self):
+        self.cancel_desk_frame()
         if self.feed:
             feed, self.feed = self.feed, None
             if feed.mode == "camera":
@@ -98,6 +105,28 @@ class Sensors:
             self.last_packet = None
             feed.close()
         self.note = ""
+
+    def cancel_desk_frame(self):
+        if self._desk_since is not None and self.feed:
+            self.feed.request_desk(False)
+        self._desk_since = self._desk_jpeg = None
+
+    def desk_frame(self, now):
+        """Poll a single authorized request. Never reuse the UI thumbnail."""
+        if self.mode != "camera" or not self.allowed or (
+                self.s.running and "camera" not in self.s.sources_enabled):
+            self.cancel_desk_frame()
+            return "camera_off", None
+        if self._desk_jpeg and 0 <= now-self._desk_jpeg[0] <= IMAGE_TTL:
+            _, jpeg = self._desk_jpeg
+            self.cancel_desk_frame()
+            return "ok", jpeg
+        # A slow consumer can miss a one-shot packet in the latest-only queue.
+        if self._desk_since is None or now-self._desk_since > IMAGE_TTL:
+            self._desk_jpeg = None
+            self.feed.request_desk(True)
+            self._desk_since = now
+        return "waiting", None
 
     def close(self):
         self.stop_windows()
@@ -128,7 +157,16 @@ class Sensors:
     def consume(self, packet, now):
         if not self.feed or packet.at < self.after or now < packet.at:
             return False
-        if self.mode != "sample" and now-packet.at > 1.25:
+        # Windows can timestamp a request and its fresh capture in the same tick.
+        # CameraFeed has already rejected photos from superseded request IDs.
+        if (self.mode == "camera" and packet.desk and self._desk_since is not None
+                and (packet.at > self._desk_since or packet.desk_id and packet.at == self._desk_since)
+                and now-packet.at <= IMAGE_TTL):
+            self._desk_jpeg = (packet.at, packet.desk)
+        if packet.facts is None:
+            # Preview and one-shot photo packets are not new detections.
+            return self.mode == "camera" and bool(packet.preview) and now-packet.at <= IMAGE_TTL
+        if self.mode != "sample" and now-packet.at > analysis_ttl(packet.interval):
             return False
         if self.last_packet is not None and packet.at <= self.last_packet:
             return False
@@ -137,7 +175,7 @@ class Sensors:
         self.frames += 1
         self.sightings += int(bool(packet.facts.phone))
         t = packet.media_time if self.mode == "sample" else packet.at
-        cues = self.tracker.process(packet.facts, t, self.activity.break_signals(now))
+        cues = self.tracker.process(packet.facts, t, self.activity.break_signals(now), interval=packet.interval)
         self.grip_frames += int(self.tracker.phone == "held")
         if self.tracker.phone == "held":
             self.longest_grip = max(self.longest_grip, t-self.tracker.held_since)
@@ -145,6 +183,7 @@ class Sensors:
             return True
         elapsed = max(0., self.s.now - (now-packet.at))
         self.s.last_camera_at = elapsed
+        self.s.camera_ttl = analysis_ttl(packet.interval)
         for cue in cues:
             self.s.observe(CAMERA.make(self.s, cue.kind, at=elapsed,
                            duration=min(elapsed, cue.duration), quality=cue.quality, signals=cue.signals))

@@ -194,7 +194,7 @@ class TrackerTests(TestCase):
 
 class PublicProtocolTests(TestCase):
     def test_calibration_readout_separates_contact_duration_and_missing_frames(self):
-        from app.sensor_panel import phone_readout
+        from app.presentation import phone_readout
         t=Tracker()
         visible=replace(HOLD,hands=0,contact=False)
         t.process(visible,0)
@@ -410,23 +410,24 @@ class SensorGateTests(TestCase):
 
     def test_memory_guard(self):
         g=MemoryGuard()
-        high={"available_mib":1200,"commit_pct":96}
-        self.assertFalse(g.blocked(0,high))
+        high={"available_mib":1200,"commit_pct":98}
+        for t in range(0, 26, 5):
+            self.assertFalse(g.blocked(t,high))
         self.assertFalse(g.blocked(29,high))
         self.assertTrue(g.blocked(30,high))
         self.assertFalse(g.blocked(31,dict(high,commit_pct=89)))
         # A single low runtime sample is a warning. A second one confirms it.
-        low = dict(high, available_mib=800)
+        low = dict(high, available_mib=449)
         self.assertFalse(g.blocked(32,low))
         self.assertFalse(g.blocked(32,low))
         self.assertTrue(g.blocked(37,low))
-        self.assertFalse(g.blocked(42,dict(high,available_mib=819.2,commit_pct=95)))
+        self.assertFalse(g.blocked(42,dict(high,available_mib=450,commit_pct=97)))
         self.assertFalse(g.blocked(47,low))
         self.assertFalse(g.can_start(high))
-        self.assertFalse(g.can_start(dict(high,commit_pct=90,available_mib=819)))
-        self.assertTrue(g.can_start(dict(high,commit_pct=95)))
-        self.assertEqual(g.target_hz(dict(high,commit_pct=94)),3.25)
-        self.assertEqual(g.target_hz(dict(high,commit_pct=90)),4)
+        self.assertFalse(g.can_start(dict(high,commit_pct=90,available_mib=449)))
+        self.assertTrue(g.can_start(dict(high,commit_pct=97,available_mib=450)))
+        self.assertTrue(g.warning(dict(high,commit_pct=95)))
+        self.assertFalse(g.warning(dict(high,commit_pct=90)))
 
     def test_dismissed_grip_cannot_rearm_itself(self):
         self.attach()

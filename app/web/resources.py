@@ -11,12 +11,13 @@ from adapters.camera import MemoryGuard
 from tools.baseline import sample
 from tools.camera_baseline import process_mib
 
-LIMITS = {"idle": (1, 100), "background": (5, 350), "full": (10, 600)}
-EFFECTS = ("正常", "暂停预览与图表", "实时采样降至 2 FPS", "保护停采，须手动重开")
+# Soft limits include both the Web backend and the vision worker.
+LIMITS = {"idle": (1, 100), "background": (8, 550), "full": (12, 650)}
+EFFECTS = ("正常", "暂停图表", "暂停图表，实时视觉分析降至 0.5 FPS", "保护停采，须手动重开")
 
 
 def process_seconds(handle):
-    """Kernel + user time, same units as tools.vision_window_check, without importing Tk."""
+    """Return total kernel and user CPU time in seconds."""
     creation, end, kernel, user = (ct.c_uint64() for _ in range(4))
     if not ct.windll.kernel32.GetProcessTimes(ct.c_void_p(handle), ct.byref(creation),
             ct.byref(end), ct.byref(kernel), ct.byref(user)):
@@ -78,8 +79,10 @@ class Budget:
     def request(self, mode, now, *, restart=False):
         if mode not in LIMITS:
             raise ValueError("无效资源档位")
-        if self.requested == mode and not restart:
+        if not restart and (self.requested == mode or self.level == 3):
             return
+        if restart:
+            self.guard.reset()
         if self.level:
             self.transition(now, 0, "手动切换负载")
         self.requested = mode
@@ -93,7 +96,7 @@ class Budget:
             self.transition(now, 3, reason)
 
     def update(self, now, row, visual):
-        self.warning = MemoryGuard.target_hz(row) < 4
+        self.warning = MemoryGuard.warning(row)
         # Worker has its own independent guard, including during model startup.
         if visual and self.guard.blocked(now, row):
             self.protect(now, "系统余量不足")
@@ -106,7 +109,7 @@ class Budget:
         self.peak = max(self.peak, row["ws"])
         self.high = self.high + 1 if row["ws"] > mem else 0
         value = row["cpu"]
-        if self.values and now - self.values[-1][0] > 8:
+        if self.values and now - self.values[-1][0] > MemoryGuard.MAX_SAMPLE_GAP:
             # Suspend and delayed samples never count as one minute of safe operation.
             self.values.clear()
             self.high = int(row["ws"] > mem)
@@ -117,7 +120,8 @@ class Budget:
         cpus = [v for _, v in self.values if v is not None]
         self.avg = fmean(cpus) if now - self.window >= 60 and len(cpus) >= 11 else None
         hot = self.high >= 3 or (self.avg is not None and self.avg > cpu)
-        if hot and (not self.level or now - self.observe_since >= 60):
+        # Only the system memory guard can shut off a user-authorized camera.
+        if hot and self.level < 2 and (not self.level or now - self.observe_since >= 60):
             self.transition(now, self.level + 1,
                             "私有工作集连续 3 次超限" if self.high >= 3 else "近 60 秒 CPU 超限")
             return
@@ -154,8 +158,7 @@ class Meter:
             self.previous = raw
         except (OSError, ValueError):
             self.row = self.previous = None
-            # An unreadable sample breaks the new physical-memory streak only.
-            self.budget.guard.low_at = None
+            self.budget.guard.reset()
             self.budget.stable = now
             return True
         # CPU is an interval, memory a point. Do not charge the previous tier's work

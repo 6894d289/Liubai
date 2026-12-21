@@ -7,9 +7,14 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-URGENT = frozenset({"exit", "cancel", "stop_inputs", "model_off", "stop", "finish", "pause", "rest",
-                    "voice_off", "listen_stop", "listen_cancel",
+URGENT = frozenset({"exit", "cancel", "think", "stop_inputs", "model_off", "stop", "finish", "pause", "rest",
+                    "partner_off", "voice_off", "listen_stop", "listen_cancel",
                     "camera_off", "windows_off", "background_off", "sample_abort", "dnd_on"})
+
+
+def urgent(op, data):
+    args = data.get("args")
+    return op in URGENT or (op == "phone_vision" and isinstance(args, dict) and args.get("enabled") is False)
 
 
 def encode(value):
@@ -44,6 +49,8 @@ class Snapshot:
 class Bridge:
     """Only the owner thread touches policy, devices, or SQLite. Never wait for a client."""
     def __init__(self):
+        self.call = None
+        self.pet_tab = None
         self.priority = queue.Queue(32)
         self.normal = queue.Queue(64)
         self.signal = threading.Event()
@@ -57,7 +64,7 @@ class Bridge:
     def send(self, data, *, wait=True):
         req = Request(data)
         op = data.get("op")
-        priority = op in URGENT or (op == "view" and not data.get("visible"))
+        priority = urgent(op, data) or (op == "view" and not data.get("visible"))
         try:
             with self.changed:
                 if self.closed:
