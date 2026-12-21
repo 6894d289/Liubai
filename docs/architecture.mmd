@@ -1,8 +1,4 @@
 flowchart TB
-  Web["浏览器工作台"]
-  Owner["Web 控制器"]
-  Voice["本地中文语音"]
-  Tk["Tk 桌面窗口"]
   Vision["视觉子进程"]
   Win["Windows 活动"]
   Events["感知与事件"]
@@ -10,17 +6,41 @@ flowchart TB
   Book["进度与偏好"]
   Channel["异步复核"]
   Map["MiniCPM-V-4.7-1B"]
-  Web -->|HTTP 指令| Owner
-  Owner -->|SSE 与预览| Web
-  Owner -->|按键与播报| Voice
-  Voice -->|本地转写| Owner
-  Owner -->|驱动会话| Core
-  Tk -->|直接调用| Core
+  Owner["Web 控制器"]
+  Web["浏览器工作台"]
+  Agent["SenseVoice 与对话调度"]
+  Brain["MiniCPM-V-4.7-35B-A3B"]
+  TTS["语音合成与慧慧回退"]
+  Vox["MAP · VoxCPM2"]
+  Voice["离线按键语音"]
+  Pip["桌角伙伴与语音入口"]
   Vision -->|Frame 特征| Events
+  Vision -->|按需单帧| Owner
   Win -->|活动变化| Events
   Events -->|观测事件| Core
   Core -->|按需读写| Book
-  Core -.->|待复核事件| Channel
-  Channel -.->|校验建议| Core
+  Core -->|待复核事件| Channel
+  Core -->|到期与提醒| Owner
+  Channel -->|核验后分级| Core
   Channel -.->|约定与摘要| Map
   Map -.->|等待或询问| Channel
+  Owner -->|新鲜单帧| Channel
+  Channel -.->|单帧与约定| Brain
+  Brain -.->|事实和建议| Channel
+  Owner -->|驱动会话| Core
+  Owner -->|SSE 与预览| Web
+  Owner -->|唤醒与回执| Agent
+  Owner -->|录音与播报| Voice
+  Web -->|指令| Owner
+  Web -->|启停小窗| Pip
+  Agent -->|白名单工具| Owner
+  Agent -.->|文字或图文| Brain
+  Agent -->|回复正文| TTS
+  Agent -->|字幕与状态| Pip
+  Brain -.->|回复或工具| Agent
+  TTS -.->|正文与样本| Vox
+  TTS -->|24 kHz 语音| Pip
+  Vox -.->|WAV 流| TTS
+  Voice -->|本地转写| Owner
+  Pip -->|唤起工作台| Web
+  Pip -->|音频与打断| Agent
