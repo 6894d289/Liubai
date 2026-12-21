@@ -7,13 +7,13 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from adapters.maix import Detection, decode, encode
-from adapters.sources import BOARD_SIM, CAMERA, REPLAY, WINDOWS, Board
+from adapters.sources import CAMERA, REPLAY, WINDOWS, Board
 from adapters.replay import TASK, STEP, dispatch, STORY
 from coach.intents import parse
 from coach.notebook import Notebook
 from coach.session import Session
 from tests.reference.maix_pure import encode_objs, decode_objs
-from tools.replay import candidate, simulated, run_cases
+from tests.scenarios import simulated, run_cases
 import struct
 
 
@@ -25,7 +25,7 @@ class SessionPolicy(TestCase):
                         for row in c["trace"]]) for c in run_cases()]
             first,second=snapshot(),snapshot()
         self.assertEqual(first,second)
-        self.assertGreaterEqual(len(first),38)
+        self.assertEqual(len(first), 22)
 
     def test_default_input_and_sentinel(self):
         s=Session(Notebook(),simulated=False)
@@ -178,24 +178,16 @@ class SessionPolicy(TestCase):
             s.command("later")
             s.command("preference_off")
             self.assertIsNone(s.due)
-            self.assertFalse(s.review_context()["preference_codes"])
+            self.assertFalse(s.book.prefers_save(s.scope))
             n.close()
             n=Notebook(path)
             s=Session(n,simulated=False)
             self.assertEqual(s.start(TASK).decision.action,"show_bookmark")
-            self.assertFalse(s.review_context()["preference_codes"])
+            self.assertFalse(s.book.prefers_save(s.scope))
             self.assertEqual(s.command("almost").decision.action,"confirm_delay")
             self.assertIsNone(s.due)
             s.command("forget")
             n.close()
-
-    def test_dnd_and_late_decline(self):
-        for cmd in ("cancel","dnd_on","decline","preference_off","stop","forget","rest"):
-            s,t,payload=candidate()
-            s.command(cmd)
-            self.assertIsNone(s.finish_review(t,payload),cmd)
-            self.assertFalse(s.prompts)
-            self.assertIsNone(s.review.pending)
 
     def test_privacy_and_category(self):
         with TemporaryDirectory() as folder:
@@ -211,7 +203,7 @@ class SessionPolicy(TestCase):
             self.assertNotIn("private_task",trail)
             self.assertNotIn("private_note",trail)
             s.start("private_task","编程",False)
-            self.assertFalse(s.review_context()["preference_codes"])
+            self.assertFalse(s.book.prefers_save(s.scope))
             self.assertEqual(s.command("almost").decision.action,"confirm_delay")
             s.command("forget")
             self.assertFalse(n.notes())

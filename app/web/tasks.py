@@ -42,7 +42,6 @@ class Tasks:
             self.partner.sleep(off=True)
             self.partner.calls = 0
         self.partner.placeholder = False
-        self.voice.reset(s, self.clock())
         if restore:
             self.inputs.stop()
             if s.open:
@@ -64,14 +63,6 @@ class Tasks:
         self.refresh_book()
 
     def act(self, name, *, seconds=300, step="", speaking=False):
-        if name in ("stop", "finish"):
-            self.voice.reset(self.session, self.clock())
-        elif name in ("pause", "rest", "cancel", "dnd_on", "later", "think", "error"):
-            self.voice.silence(self.session, self.clock())
-            if self.voice.listener:
-                self.voice.discard()
-            elif name in ("pause", "rest", "cancel", "dnd_on"):
-                self.voice.release_worker()
         if name in ("pause", "rest", "stop", "finish"):
             self.access_version += 1
             self.inputs.stop()

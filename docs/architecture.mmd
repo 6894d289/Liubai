@@ -1,46 +1,53 @@
+%% 留白 · R008 · 三层架构
 flowchart TB
-  Vision["视觉子进程"]
-  Win["Windows 活动"]
-  Events["感知与事件"]
-  Core["会话决策"]
-  Book["进度与偏好"]
-  Channel["异步复核"]
-  Map["MiniCPM-V-4.7-1B"]
-  Owner["Web 控制器"]
-  Web["浏览器工作台"]
-  Agent["SenseVoice 与对话调度"]
-  Brain["MiniCPM-V-4.7-35B-A3B"]
-  TTS["语音合成与慧慧回退"]
-  Vox["MAP · VoxCPM2"]
-  Voice["离线按键语音"]
-  Pip["桌角伙伴与语音入口"]
-  Vision -->|Frame 特征| Events
-  Vision -->|按需单帧| Owner
-  Win -->|活动变化| Events
-  Events -->|观测事件| Core
-  Core -->|按需读写| Book
-  Core -->|待复核事件| Channel
-  Core -->|到期与提醒| Owner
-  Channel -->|核验后分级| Core
-  Channel -.->|约定与摘要| Map
-  Map -.->|等待或询问| Channel
-  Owner -->|新鲜单帧| Channel
-  Channel -.->|单帧与约定| Brain
-  Brain -.->|事实和建议| Channel
-  Owner -->|驱动会话| Core
-  Owner -->|SSE 与预览| Web
-  Owner -->|唤醒与回执| Agent
-  Owner -->|录音与播报| Voice
-  Web -->|指令| Owner
-  Web -->|启停小窗| Pip
-  Agent -->|白名单工具| Owner
-  Agent -.->|文字或图文| Brain
-  Agent -->|回复正文| TTS
-  Agent -->|字幕与状态| Pip
-  Brain -.->|回复或工具| Agent
-  TTS -.->|正文与样本| Vox
-  TTS -->|24 kHz 语音| Pip
-  Vox -.->|WAV 流| TTS
-  Voice -->|本地转写| Owner
-  Pip -->|唤起工作台| Web
-  Pip -->|音频与打断| Agent
+  subgraph L1["第 1 层 · 本地感知层 ｜ 95% 静默为设计目标"]
+    direction LR
+    Vision["`**视觉子进程**
+预览 6 FPS，AI 分析 1 → 2 FPS
+YOLOX-Tiny ORT · 按需检测手部
+按需取一帧，降载时分析 0.5 FPS`"]
+    Win["`**键鼠活动探针**
+统计空闲时长与自然停顿
+只取前台应用大类
+不录屏、不读窗口内容或按键`"]
+    Agent["`**本地语音耳朵**
+WebView2 AEC 回声消除
+SenseVoice Small INT8 本地转写
+开口即打断，麦克风音频不上传`"]
+    Vision ~~~ Win ~~~ Agent
+  end
+  subgraph L2["第 2 层 · 判断与决策层 ｜ 统一大脑与本地确定性护栏"]
+    direction LR
+    Core["`**会话与记忆**
+Session 计时、约定与思考保护
+持机预告 6 秒，休息预告 15 秒
+Notebook · SQLite 存档与接续`"]
+    Brain["`**统一多模态大脑**
+MiniCPM-V-4.7-35B-A3B
+授权持机单帧判断、对话与工具请求
+wait / screen_only / voice_ask`"]
+    Tools["`**白名单工具与动作分派**
+tools 校验权限与参数，每轮最多两步
+执行前复查勿扰、冷却及思考保护
+本机执行或拒绝，回传操作结果`"]
+    Core ~~~ Brain ~~~ Tools
+  end
+  subgraph L3["第 3 层 · 动作与表现层 ｜ PC 已实现，松果 CAM 预留共用协议"]
+    direction LR
+    Pet["`**桌边小机器人**
+pywebview 透明微屏
+表情、短气泡与音量驱动嘴型
+计划 1:1 映射松果 CAM 2.4 寸屏`"]
+    TTS["`**统一流式语音**
+VoxCPM2 固定音色流式合成
+云端不可用时由本机慧慧朗读
+说话或点脸打断，立即清空播放队列`"]
+    Web["`**浏览器驾驶舱**
+任务管理与相机、语音、单帧授权
+35B 决策证据与耗时回放
+管理存档，离线文字指令随时可用`"]
+    Pet ~~~ TTS ~~~ Web
+  end
+  L1 -->|候选事件或主动发话| L2
+  L2 -->|本机核验后的动作| L3
+  style Brain fill:#2444ce,color:#ffffff,stroke:#2444ce

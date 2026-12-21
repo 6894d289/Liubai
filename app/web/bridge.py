@@ -7,9 +7,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-URGENT = frozenset({"exit", "cancel", "think", "stop_inputs", "model_off", "stop", "finish", "pause", "rest",
-                    "partner_off", "voice_off", "listen_stop", "listen_cancel",
-                    "camera_off", "windows_off", "background_off", "sample_abort", "dnd_on"})
+URGENT = frozenset({"exit", "cancel", "think", "stop_inputs", "stop", "finish", "pause", "rest",
+                    "partner_off", "camera_off", "windows_off", "background_off", "sample_abort", "dnd_on"})
 
 
 def urgent(op, data):

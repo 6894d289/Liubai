@@ -10,7 +10,7 @@ const ticket = location.hash.slice(1)
 if (ticket) history.replaceState(null, '', location.pathname)
 let state, csrf, stream, connected=false, ended=false, failures=0, order=0
 let retry, heartbeat, prompt, confirmAction, edit, pending=false, booting=false
-let visibilityGeneration=0, listening
+let visibilityGeneration=0
 let historyPending=false, bookPending=false, previousView=''
 const partner = document.createElement && partnerUI(ui.tab,()=>csrf,send,createCompanion)
 const frames = new Frames(ui.tab, post, sample => {
@@ -19,8 +19,8 @@ const frames = new Frames(ui.tab, post, sample => {
     toast('未能展示该帧，试播已中止。')
   }
 })
-const urgent = new Set(['partner_off','stop_inputs','model_off','stop','finish','exit','pause','rest','cancel','think','camera_off',
-                         'windows_off','background_off','sample_abort','dnd_on','voice_off','listen_stop','listen_cancel'])
+const urgent = new Set(['partner_off','stop_inputs','stop','finish','exit','pause','rest','cancel','think','camera_off',
+                         'windows_off','background_off','sample_abort','dnd_on'])
 const pausePaint = () => new Promise(resolve=>requestAnimationFrame(resolve))
 const error = e => { if (!ended) toast(e.message || '本机工作台未响应，请检查连接。') }
 
@@ -83,7 +83,6 @@ function stop(message='助手已退出。再次运行 web.cmd 可重新打开。
   $('announce').textContent=''
   document.title='留白 · 已关闭'
   state=null
-  listening=ui.heard=null
   ui.book=ui.history=ui.draft=ui.goal=edit=confirmAction=null
 }
 
@@ -143,7 +142,6 @@ function paint() {
 function receive(s) {
   if (ended || state && s.seq<=state.seq) return
   if (s.closed) return stop()
-  if (!s.open || state?.epoch!==s.epoch) listening=ui.heard=null
   if (state && state.epoch!==s.epoch) {
     frames.clear()
     close()
@@ -164,7 +162,6 @@ function receive(s) {
   state=s
   partner?.update(s,connected)
   paint()
-  readVoice().catch(error)
 }
 
 function sayResult(answer) {
@@ -172,31 +169,9 @@ function sayResult(answer) {
   else if (answer.dialog==='pref') preference(answer.scope,answer.enable)
 }
 
-async function readVoice() {
-  // Only the initiating page receives this token. No transcript in SSE or history.
-  const request=listening
-  if (!request || request.reading || !state?.voice?.hasResult || document.hidden) return
-  request.reading=true
-  let result
-  try {
-    result=await post({op:'listen_result',token:request.token,epoch:state.epoch})
-  } catch(e) {
-    if (request===listening) listening=null
-    if ([400,409].includes(e.status)) return
-    throw e
-  }
-  if (request!==listening) return
-  listening=null
-  if (!result.ok && result.text && $('say') && (!ui.draft || ui.draft===request.prefill))
-    $('say').value=ui.draft=result.text
-  ui.heard={text:result.text,ok:result.ok,message:result.message}
-  paint()
-  if (!$('modal').open) sayResult(result)
-}
-
 async function send(op,args={},target=state,id=crypto.randomUUID()) {
   if (ended || !target || !connected) throw new Error('请等待工作台重新连接。')
-  if (urgent.has(op) && op!=='listen_stop' && op!=='listen_cancel') partner?.stop()
+  if (urgent.has(op)) partner?.stop()
   if (pending && !urgent.has(op) && !(op==='phone_vision' && args.enabled===false))
     throw new Error('正在处理上一项操作。')
   const owns=!pending
@@ -235,7 +210,6 @@ async function readySample() {
 function disconnect(current) {
   if (ended || !current || current!==stream) return
   visibilityGeneration++
-  listening=null
   partner?.stop()
   partner?.update(state,false)
   current.close()
@@ -284,7 +258,7 @@ function connect() {
 
 async function go(screen) {
   close()
-  if (ui.screen!==screen) { visibilityGeneration++; listening=null; frames.clear() }
+  if (ui.screen!==screen) { visibilityGeneration++; frames.clear() }
   ui.screen=screen
   ui.filter='all'
   if (!['overview','devices'].includes(screen)) ui.preview=''
@@ -295,7 +269,7 @@ async function go(screen) {
 }
 
 const bookOps = new Set(['save','edit','clear','pref','remove','restore','switch','reset'])
-const grants = new Set(['camera_on','windows_on','background_on','model_once','phone_vision','voice_on'])
+const grants = new Set(['camera_on','windows_on','background_on','phone_vision'])
 
 // Remember what was approved. The current command version is read only at submission.
 function dialogContext() {
@@ -354,23 +328,6 @@ async function action(a, button) {
   const d=s.devices
   const selected=ui.book?.notes?.[Number(value)]
   if (op==='close') return close()
-  if (op==='voice_on') return confirm('开启本轮语音播报？',
-    '使用 Windows 本地中文语音。同一提醒只播一次，同类至少间隔 10 分钟。勿扰和静默期间不播报。若已授权后台陪伴，页面隐藏时仍可能播报。此操作不开启麦克风。',
-    '确认开启','voice_on',{confirmed:true,access:s.accessVersion})
-  if (op==='listen_start') {
-    if (document.hidden || ui.screen!=='overview' || s.demo || !s.running) return
-    const generation=visibilityGeneration
-    const reply=await send(op)
-    if (!state?.open || s.epoch!==state.epoch || generation!==visibilityGeneration) return
-    listening={token:reply.token,prefill:ui.heard?.ok?null:ui.heard?.text}
-    ui.heard=null
-    paint()
-    return readVoice()
-  }
-  if (op==='listen_cancel') {
-    listening=null
-    return send(op)
-  }
   if (op==='phone_vision') {
     const args={enabled:!s.model.visionEnabled,access:s.accessVersion,feed:d.feed}
     if (!args.enabled) return send(op,args)
@@ -378,25 +335,11 @@ async function action(a, button) {
       '本轮每段连续持机满 10 秒，且无查资料许可或保护时，向 MAP 35B 发送 1 帧画面、任务类型和约定摘要。画面在内存中处理，不落盘。隐藏预览仍可触发。此开关不开麦，语音询问需另开实时语音伙伴。35B 缺少限免标记时仍可调用，请先核对 MAP 价格。关闭可撤销后续判断，已发送的画面无法收回。',
       '允许单帧判断',op,args)
   }
-  if (op==='model_once') {
-    confirmAction={op,origin:dialogContext(),args:{scope:s.scope,feed:d.feed,access:s.accessVersion,confirmed:true}}
-    return dialog('只复核下一次持机', `<p class="small">仅在连续持机满 10 秒且没有登记许可时，发送一次文字到面壁 MAP 的 MiniCPM-V-4.7-1B。</p>
-      <p class="note">将发送「${esc(s.scope)}任务」、下方约定、事件编号、持机时长、手部接触、质量和无许可状态。不会发送画面、任务标题、聊天历史或笔记。</p>
-      <label class="small" for="reviewAgreement">本次约定，请勿填写隐私信息</label>
-      <input id="reviewAgreement" maxlength="120" autocomplete="off" spellcheck="false" placeholder="例如，这次查单位，给我两分钟">
-      <p class="small">只决定这次等待或询问。两分钟计时仍需单独登记。可随时撤销，已发出的请求无法收回。</p>
-      <div class="footer">${btn('close','取消')+btn('confirm','授权一次文字复核','btn')}</div>`)
-  }
   if (op==='confirm') {
     const approval=confirmAction
     if (!approval || button.disabled) return
     const {op:command,origin}=approval
     const args={...approval.args}
-    if (command==='model_once') {
-      if (!currentTarget(command, origin).model.phoneEnabled) throw new Error('复核暂不可用。')
-      args.agreement=$('reviewAgreement').value.trim()
-      if (!args.agreement) return toast('请先写下本次约定。')
-    }
     button.disabled=true
     try {
       const reply=await submitDialog(command,args,origin,button)
@@ -464,8 +407,8 @@ async function action(a, button) {
     $('goal').focus()
     return
   }
-  if (op==='fill' || op==='voice_fill') {
-    ui.draft=op==='fill'?button.textContent:ui.heard.text
+  if (op==='fill') {
+    ui.draft=button.textContent
     close()
     $('say').value=ui.draft
     $('say').focus()
@@ -503,7 +446,7 @@ async function action(a, button) {
   }
   if (op==='background') {
     if (d.background) return send('background_off')
-    return confirm('允许后台陪伴？','所有页面都隐藏或关闭后，已开启的相机、活动统计和语音播报会继续工作。麦克风不会后台录音。重开 web.cmd 可停止或退出。此操作不会打开设备。',
+    return confirm('允许后台陪伴？','所有页面都隐藏或关闭后，已开启的相机和活动统计会继续工作。重开 web.cmd 可停止或退出。此操作不会打开设备。',
       '授权后台陪伴','background_on',{confirmed:true})
   }
   if (op==='sample_start') {
@@ -571,7 +514,6 @@ document.addEventListener('submit',async e=>{
 
 function hide() {
   visibilityGeneration++
-  listening=null
   frames.clear()
   ui.preview=''
   partner?.stop()

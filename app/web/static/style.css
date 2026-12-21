@@ -146,9 +146,6 @@ main{padding-top:22px}
 .logbox .entry{padding-block:16px}
 
 .chat .head{margin-bottom:12px;flex-wrap:wrap}
-#voiceResult:not(:empty){margin-top:8px;white-space:pre-wrap}
-#pushToTalk:empty{display:none}
-#pushToTalk .danger{border-color:currentColor}
 .suggests{flex-wrap:wrap;gap:8px}
 .quick{font-size:12px;min-height:26px;padding:4px 10px}
 .field{margin-top:11px;border:1px solid #d6dbe5;border-radius:6px;display:flex;padding:5px;align-items:center;gap:6px}

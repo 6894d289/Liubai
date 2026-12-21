@@ -20,11 +20,9 @@ REASONS = {
     "preference_on":"下次同类任务优先询问进度", "preference_off":"恢复默认策略",
     "progress_removed":"移除已存的下一步", "forget":"已清除本地进度和偏好",
     "allow":"限时两分钟，仅一次", "disallow":"不再授予本次例外", "reported_tired":"由你决定是否休息",
-    "mock_review":"模拟响应已通过复核", "review_pending":"模拟响应等待中",
-    "decline":"本次不追问，不修改长期偏好", "model_wait":"模拟建议为等待",
-    "review_timeout":"模拟复核超时，保持静默",
-    "phone_review_pending":"持机已满 10 秒，先复核这次约定",
-    "phone_model_wait":"复核后保持安静，本次不询问",
+    "decline":"本次不追问，不修改长期偏好",
+    "phone_review_pending":"持机已满 10 秒，等待单帧判断",
+    "phone_model_wait":"单帧判断后保持安静，本次不询问",
     "phone_screen":"仅屏幕预告，不升级为语音",
     "lost_hold":"未确认放回，不累计持机", "manual_priority":"以本人的报备为准"
 }

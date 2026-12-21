@@ -324,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
             call.error = str(e)
         except Exception:
             # Never send upstream bodies, credentials or exception strings.
-            call.error = "实时连接未完成，请检查网络或语音依赖，仍可使用本机按键。"
+            call.error = "实时连接未完成，请检查网络或语音依赖，仍可使用本机文字指令。"
         finally:
             call.stop.set()
             call.turn.set()

@@ -13,16 +13,20 @@ function Get-ResourceSnapshot {
         Where-Object { $_.PSChildName -like '*zhCN*' } | Select-Object -ExpandProperty PSChildName)
     $top = @(Get-Process | Sort-Object -Property PrivateMemorySize64 -Descending | Select-Object -First 5 -Property @{Name='working_set_mib';Expression={[int]($_.WorkingSet64/1MB)}},@{Name='private_mib';Expression={[int]($_.PrivateMemorySize64/1MB)}})
     $keySet = $false
-    foreach($key in 'MAP_API_KEY','MODELBEST_API_KEY','MINICPM_API_KEY') {
-        foreach ($scope in 'User','Process','Machine') {
-            if ([Environment]::GetEnvironmentVariable($key, $scope)) { $keySet=$true }
-        }
+    foreach ($scope in 'User','Process','Machine') {
+        if ([Environment]::GetEnvironmentVariable('MAP_API_KEY', $scope)) { $keySet=$true }
     }
     $pyProbe = @'
 import ctypes, json, platform, sqlite3, struct
+from importlib.metadata import distributions
+from pathlib import Path
+installed = {d.name.lower().replace('_', '-'): d.version for d in distributions()}
+pins = [line.split()[0].split('==') for line in Path('requirements.txt').read_text(encoding='utf8').splitlines()
+        if not line.startswith('#') and '==' in line]
+mismatch = [name for name, version in pins if installed.get(name.lower().replace('_', '-')) != version]
 metric = ctypes.windll.user32.GetSystemMetrics
 print(json.dumps(dict(version=platform.python_version(),bits=struct.calcsize("P")*8,
-    sqlite=sqlite3.sqlite_version, desktop=[metric(0),metric(1)])))
+    sqlite=sqlite3.sqlite_version, dependency_mismatch=mismatch, desktop=[metric(0),metric(1)])))
 '@
     if (Test-Path -LiteralPath '.\.venv\Scripts\python.exe') {
         $python = $pyProbe | & .\.venv\Scripts\python.exe -X utf8 -

@@ -6,9 +6,7 @@ from pathlib import Path
 import sqlite3
 import time
 
-from adapters.minicpm import PhoneContext
 from adapters.replay import TASK
-from coach.intents import parse
 from coach.notebook import Notebook, SCOPES, clean
 from coach.session import Session, uid
 from . import tools
@@ -20,7 +18,6 @@ from .models import ModelChannel
 from .partner import Partner
 from .resources import Meter, measure
 from .tasks import DIRECT, MEMORY, Tasks, boolean, confirmed, scope_of
-from .voice import ACTIONS as VOICE, Voice
 
 DEVICES = frozenset({"stop_inputs", "camera_on", "camera_off", "windows_on", "windows_off",
                      "background_on", "background_off", "calibrate", "cal_reset", "dock",
@@ -35,11 +32,10 @@ class Conflict(ValueError):
 class Controller(Tasks):
     def __init__(self, bridge, profile, mode="", *, clock=time.monotonic, read=measure,
                  feed_factory=None, probe_factory=None, source_label="本机摄像头",
-                 model_provider=None, board_link=None, speaker_factory=None, listener_factory=None):
+                 board_link=None):
         self.bridge, self.clock = bridge, clock
         self.path = Path(profile) / "progress.sqlite3"
         self.seq = self.version = self.book_version = self.access_version = 0
-        self.voice = Voice(speaker_factory, listener_factory)
         self.partner = Partner(bridge)
         self.bridge.ledger = self.path.with_name("map-quota.sqlite3")
         self.board_link = board_link
@@ -51,7 +47,7 @@ class Controller(Tasks):
         self.live = Session(Notebook(self.path), simulated=False)
         self.inputs = Inputs(bridge, self.live, feed_factory=feed_factory,
                              probe_factory=probe_factory, source_label=source_label)
-        self.models = ModelChannel(model_provider, bridge.signal, inputs=self.inputs, partner=self.partner)
+        self.models = ModelChannel(self.inputs, self.partner)
         self.open_mode(mode)
 
     def open_mode(self, mode):
@@ -74,7 +70,6 @@ class Controller(Tasks):
 
     def close_session(self):
         self.partner.sleep(off=True)
-        self.voice.reset(self.session, self.clock())
         self.models.reset(self.session)
         self.inputs.stop()
         if self.session.open:
@@ -93,16 +88,6 @@ class Controller(Tasks):
             return
         self.book_version += 1
         self.book = encode(dict(**data, version=self.book_version))
-
-    def request_model(self, epoch, event_id, model, *, crop=None, approved=False):
-        """Owner-only integration point. No HTTP image upload or client-controlled authorization."""
-        if self.closed or epoch != self.epoch or self.inputs.owner:
-            return False
-        accepted = self.models.start(self.session, epoch, self.clock(), model, event_id,
-                                     crop=crop, approved=approved)
-        if accepted:
-            self.publish()
-        return accepted
 
     def history_token(self):
         last = self.session.entries[-1].observation.event_id if self.session.entries else ""
@@ -156,10 +141,6 @@ class Controller(Tasks):
             before_partner = self.partner.info()
             self.partner.update(self, now)
             devices.changed |= before_partner != self.partner.info()
-            if self.voice.enabled or self.voice.owner or self.voice.speaker:
-                previous = self.voice.info()
-                self.voice.update(s, devices, now, self.say, defer=s.previewing or s.vision_prompt)
-                devices.changed |= previous != self.voice.info()
         devices.changed |= (preview, notice) != (s.previewing, s.notice)
         if before != (devices.feed_id, bool(devices.sensors.windows), s.current_prompt, s.card) or step:
             self.version += 1
@@ -174,11 +155,11 @@ class Controller(Tasks):
         if key != self.history_key:
             rows = []
             for row in reversed(s.entries):
-                key_id = (row.decision.evidence[0] if row.decision.basis in ("minicpm", "simulated_response")
+                key_id = (row.decision.evidence[0] if row.decision.basis == "minicpm"
                           else row.observation.event_id)
                 review = self.models.records.get(key_id)
                 if (row.decision.reason == "phone_review_pending" and review
-                        and review.get("phase") == "vision" and review["status"] == "valid"):
+                        and review["status"] == "valid"):
                     # The final action already links this candidate to the full review.
                     review = None
                 rows.append(history_row(row, review))
@@ -190,7 +171,7 @@ class Controller(Tasks):
         return dict(epoch=self.epoch, version=self.version, seq=self.seq, demo=self.demo,
                     partner=dict(self.partner.info(), phase=phase, bubble=bubble,
                                  previewLeft=round(s.preview_due-s.now, 2) if s.previewing else 0),
-                    accessVersion=self.access_version, model=self.models.status(s), voice=self.voice.info(),
+                    accessVersion=self.access_version, model=self.models.status(s),
                     boardConnected=not self.demo and getattr(self.board_link, "connected", False) is True,
                     closed=self.closed, **decision(s), recent=self.recent, events=len(s.entries), historyKey=last,
                     bookVersion=self.book_version, sampleBoot=self.sample_boot,
@@ -232,15 +213,13 @@ class Controller(Tasks):
                 self.start("桌面陪伴", "其他", False)
                 self.partner.placeholder = True
             self.partner.begin(s, tab, "simulate" if op == "partner_simulate" else "")
-            self.voice.reset(s, now)
             self.access_version += 1
             return
         if not speaking and op in {"exit", "stop_inputs", "camera_off", "windows_off", "background_off",
-                  "sample_start", "voice_off", "model_off", "listen_start", "voice_on"}:
+                                  "sample_start"}:
             self.partner.sleep(off=True)
         if op == "exit":
             self.closed = True
-            self.voice.reset(s, now)
             self.inputs.stop()
             if self.session.open:
                 self.session.command("stop")
@@ -259,9 +238,6 @@ class Controller(Tasks):
                 raise ValueError("模拟回放不会开启设备。")
             if op in ("camera_on", "windows_on", "background_on"):
                 confirmed(args)
-            if op == "stop_inputs":
-                self.voice.discard()
-                self.voice.silence(s, now)
             d.act(op, args, tab, now, self.meter.budget)
             self.sample_boot = False
             if op in {"stop_inputs", "camera_off", "windows_off", "background_off"}:
@@ -269,45 +245,21 @@ class Controller(Tasks):
                 self.access_version += 1
             if op == "camera_on":
                 return {"openedFeed": d.feed_id}
-        elif op == "model_off":
-            self.models.cancel(s)
-            self.access_version += 1
         elif d.owner:
             raise ValueError("请先停止公开试播。")
-        elif op in VOICE:
-            if op == "listen_start" and d.pages[tab].screen != "overview":
-                raise Conflict("请从总览页开始说话。")
-            if op == "voice_on" and args.get("access", self.access_version) != self.access_version:
-                raise Conflict("语音授权已变化，请重新确认。")
-            if op == "voice_off":
-                self.access_version += 1
-            return self.voice.command(op, args, tab, s, now)
         elif op == "phone_vision":
             enabled = boolean(args["enabled"])
             if enabled:
                 if (self.demo or not s.running or d.sensors.mode != "camera" or "camera" not in s.sources_enabled
                         or not d.feed_id or args.get("feed") != d.feed_id or tab == self.bridge.pet_tab
                         or type(args.get("access")) is not int or args["access"] != self.access_version
-                        or s.review.phone or s.review.pending or s.vision_enabled):
-                    raise Conflict("请核对摄像头和单次文字复核授权，再开启持机视觉判断。")
+                        or s.vision_enabled):
+                    raise Conflict("摄像头或授权状态已变化，请重新确认持机视觉判断。")
             elif s.vision_enabled:
                 self.models.cancel(s)
                 if s.vision_prompt:
                     s.withdraw_preview()
             s.vision_enabled = enabled
-            self.access_version += 1
-        elif op == "model_once":
-            confirmed(args)
-            if (self.demo or not self.models.status(s)["phoneEnabled"] or d.sensors.mode != "camera"
-                    or args.get("feed") != d.feed_id or args.get("scope") != s.scope
-                    or type(args.get("access")) is not int or args["access"] != self.access_version):
-                raise Conflict("复核授权或输入已变化，请重新确认。")
-            # The task title, chat history and preview must never enter a review request.
-            context = PhoneContext(s.scope+"任务", clean(args["agreement"], 120))
-            if parse(context.agreement):
-                raise ValueError("这句可直接在「对话与约定」中处理，未发送给模型。")
-            if not self.models.arm_phone(s, context, approved=True):
-                raise ValueError("当前无法复核。请核对持机状态、许可和静默设置。")
             self.access_version += 1
         elif op == "start":
             self.start(clean(args["task"]), scope_of(args), boolean(args["allow"]))
@@ -343,7 +295,6 @@ class Controller(Tasks):
             before = d.feed_id, bool(d.sensors.windows)
             d.view(tab, data, now)
             d.settle(now, budget)
-            self.voice.check_page(d, now)
             if self.partner.owner == tab and not d.visible(tab, now):
                 self.partner.sleep(off=True)
                 d.changed = True
@@ -359,11 +310,6 @@ class Controller(Tasks):
             return {"seq": self.seq}
         if data.get("epoch") != self.epoch:
             raise Conflict("任务已更换，请核对当前状态。")
-        if op == "listen_result":
-            self.voice.check_page(d, now)
-            result = self.voice.take(tab, data.get("token"))
-            self.publish()
-            return result
         if op == "load_book":
             self.refresh_book()
             self.publish()

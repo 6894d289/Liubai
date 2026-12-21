@@ -10,13 +10,11 @@ from adapters.camera import Packet, desk_jpeg
 from adapters.map_api import Reply, today
 from adapters.vision import Frame
 from app.web.bridge import Bridge
-from app.web.controller import Conflict, Controller
-from app.web.models import ModelProvider
+from app.web.controller import Controller
 from app.web.partner import PREVIEWS
 from app.web.phone_vision import review as review_frame
 from app.web.smoke import disabled
 from coach.session import uid
-from tests.test_d6 import FakeListener, FakeSpeaker
 from tests.test_sensing import DESK, HOLD
 from tests.web.test_controller import Feed
 
@@ -41,12 +39,11 @@ class VisionActionsTests(TestCase):
         self.b = Bridge()
         self.tab = uid()
         self.b.streams[self.tab] = object()
-        self.feed, self.speaker = Feed("camera"), FakeSpeaker()
+        self.feed = Feed("camera")
         self.feed.request_desk = Mock()
         self.open_feed = Mock(return_value=self.feed)
         self.c = Controller(self.b, self.enterContext(TemporaryDirectory()), clock=lambda: self.now,
                             feed_factory=self.open_feed, probe_factory=disabled,
-                            speaker_factory=lambda: self.speaker, listener_factory=FakeListener,
                             read=lambda _: dict(at=self.now, parts={}, system=dict(available_mib=2048, commit_pct=50)))
         self.addCleanup(self.c.close_session)
         self.addCleanup(self.release.set)
@@ -107,7 +104,6 @@ class VisionActionsTests(TestCase):
 
     def silent(self):
         self.assertIsNone(self.b.call)
-        self.assertFalse(self.speaker.lines)
         self.assertEqual(self.c.session.summary()["voice_count"], 0)
 
     def submit(self):
@@ -143,7 +139,6 @@ class VisionActionsTests(TestCase):
 
     def test_review_with_only_remote_transport_and_credentials_replaced(self):
         self.review.side_effect = review_frame
-        self.do("voice_on", confirmed=True)
         self.enable()
         self.frames(21)
         offer = dict(id="MiniCPM-V-4.7-35B-A3B", capabilities=dict(vision=True, input_text=True))
@@ -159,7 +154,7 @@ class VisionActionsTests(TestCase):
         self.assertEqual(self.state["summary"]["model_calls"], 1)
         self.assertEqual(self.record()["final"], "voice_ask")
         self.frames(14)
-        self.silent()  # The offline speaker is not permission to start a conversation.
+        self.silent()  # Vision permission never grants a voice conversation.
 
     def test_preference_revocation_cannot_resubmit_same_grip(self):
         self.do("pref", scope="阅读", enable=True, confirmed=True)
@@ -171,24 +166,6 @@ class VisionActionsTests(TestCase):
         self.assertEqual(self.feed.request_desk.call_args_list, [call(True), call(False)])
         self.review.assert_called_once()
 
-    def test_text_and_image_grants_cannot_override_each_other(self):
-        self.c.models.provider = ModelProvider(disabled, simulated=False)
-
-        def authorize_text():
-            self.do("model_once", confirmed=True, agreement="核对纸质资料",
-                    access=self.c.access_version, feed=self.c.inputs.feed_id, scope="阅读")
-
-        authorize_text()
-        with self.assertRaises(Conflict):
-            self.enable()
-        self.assertTrue(self.state["model"]["phoneArmed"])
-        self.do("model_off")
-        self.enable()
-        with self.assertRaises(ValueError):
-            authorize_text()
-        self.assertTrue(self.state["model"]["visionEnabled"])
-        self.assertIsNone(self.c.session.review.phone)
-        self.feed.request_desk.assert_not_called()
 
     def test_allowed_grip_and_thinking_do_not_request_frames(self):
         self.enable()
@@ -264,15 +241,6 @@ class VisionActionsTests(TestCase):
         self.assertEqual(self.state["partner"]["phase"], "quiet")
         self.assertFalse(self.state["partner"]["bubble"])
         self.frames(12, DESK)
-        self.silent()
-
-    def test_screen_only_never_uses_independently_enabled_local_speaker(self):
-        self.do("voice_on", confirmed=True)
-        self.result.update(action="screen_only")
-        self.submit()
-        self.deliver()
-        self.frames(16)
-        self.assertTrue(self.c.voice.enabled)
         self.silent()
 
     def test_half_hz_review_and_voice_use_analysis_time_not_image_packets(self):
@@ -492,6 +460,26 @@ class VisionActionsTests(TestCase):
     def test_camera_shutdown_revokes_in_flight(self):
         self.cancelled(lambda: self.do("camera_off"))
         self.assertFalse(self.state["model"]["visionEnabled"])
+
+    def test_camera_restart_needs_new_consent_and_starts_a_new_grip(self):
+        self.cancelled(lambda: self.do("camera_off"))
+        self.now += 30
+        self.view()
+        self.feed = Feed("camera")
+        self.feed.request_desk = Mock()
+        self.open_feed.return_value = self.feed
+        self.do("camera_on", confirmed=True)
+        self.assertFalse(self.state["model"]["visionEnabled"])
+        self.review.assert_called_once()
+        first = self.review.call_args.args[0].event_id
+        self.review.reset_mock()
+        self.started.clear()
+        self.release.clear()
+        self.submit()
+        self.deliver()
+        self.review.assert_called_once()
+        self.assertNotEqual(self.review.call_args.args[0].event_id, first)
+        self.assertEqual(self.state["partner"]["phase"], "preview")
 
     def test_pause_revokes_in_flight(self):
         self.cancelled(lambda: self.do("pause"))

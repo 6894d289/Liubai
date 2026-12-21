@@ -256,7 +256,13 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.request.call_count, 4)
         self.assertTrue(all(c.args[1] is None for c in self.request.call_args_list))
 
-    def test_list_429_survives_restart_and_blocks_d5_without_double_counting(self):
+    def test_retry_after_http_date_and_missing_header(self):
+        with patch("adapters.map_api.time.time", return_value=100):
+            self.assertEqual(map_api.RateLimited.from_header("Thu, 01 Jan 1970 00:03:00 GMT").until, 180)
+            for header in ("", None, "malformed"):
+                self.assertEqual(map_api.RateLimited.from_header(header).until, 160)
+
+    def test_list_429_survives_restart_and_blocks_vision_without_double_counting(self):
         self.request.side_effect = [("429", {}, "120"), MODELS]
         now = int(time.time())
         with patch.object(map_api.time, "time", return_value=now):
@@ -266,10 +272,8 @@ class AgentTests(unittest.TestCase):
         other = agent.Brain(Call("other", "阅读"), self.bridge)
         with self.assertRaisesRegex(agent.Unavailable, "官方限流"):
             other.connect()
-        d5 = map_api.FreeTextClient("offline", self.bridge.ledger, free_on=map_api.today(),
-                                    consent=True, limit=1, transport=disabled)
-        with self.assertRaisesRegex(ValueError, "官方限流"):
-            d5.check_model()
+        with closing(sqlite3.connect(self.bridge.ledger)) as db, self.assertRaises(map_api.RateLimited):
+            map_api.reserve_request(db, map_api.today(), tag="vision-phone")
         self.assertEqual(self.request.call_count, 1)
         with patch.object(map_api.time, "time", return_value=now+121):
             other.connect()
@@ -350,7 +354,7 @@ class AgentTests(unittest.TestCase):
 
     def test_loopback_duplex_two_phrases_same_call_one_model_lookup(self):
         # Nothing opens a device. Only local /duplex sees these synthetic float frames.
-        decoder = self.enterContext(patch("adapters.voice.Listener")).return_value
+        decoder = self.enterContext(patch("adapters.voice.Listener", spec=True)).return_value
         decoder.busy = False
         transcripts = iter(["查一下当前状态", "帮我存个档，下一步不要合并"])
         decoded = []
@@ -401,7 +405,6 @@ class AgentTests(unittest.TestCase):
         post("close")
         self.assertEqual(stream.read(), b"")
         decoder.preload.assert_called_once()
-        decoder.start.assert_not_called()
         decoder.cancel.assert_called_once()
 
 

@@ -268,7 +268,27 @@ class PartnerTests(unittest.TestCase):
         self.assertIsNone(self.b.call)
         self.assertEqual(self.s.summary()["quiet_returns"], 1)
         self.assertEqual(self.s.summary()["voice_count"], 0)
-        self.assertFalse(self.c.voice.last)
+        self.assertFalse(self.c.partner.last_spoken)
+
+    def test_phone_cooldown_at_ten_minutes(self):
+        self.phone_preview()
+        self.s.advance(6)
+        self.c.partner.last_spoken["phone"] = 10. - 599
+        self.tick()
+        self.assertIsNone(self.b.call)
+        self.assertEqual(self.s.summary()["voice_count"], 0)
+        self.do("phone_down")
+        self.do("phone_start")
+        self.s.advance(10)
+        self.tick()
+        self.s.advance(6)
+        self.c.partner.last_spoken["phone"] = 10. - 600
+        self.tick()
+        self.assertEqual(self.b.call.reason, "phone_question")
+        self.b.call.played.set()
+        self.tick()
+        self.assertEqual(self.c.partner.last_spoken["phone"], 10.)
+        self.assertEqual(self.s.summary()["voice_count"], 1)
 
     def test_phone_after_six_seconds_and_local_extension(self):
         self.phone_preview()

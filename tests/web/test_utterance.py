@@ -4,6 +4,7 @@ from threading import Event
 import unittest
 from unittest.mock import Mock
 
+from adapters.voice import Listener
 from app.web.agent import UNIT, Transcriber
 
 
@@ -19,7 +20,7 @@ def feed(asr, pcm=LOUD + QUIET):
 
 class TranscriberTests(unittest.TestCase):
     def setUp(self):
-        self.decoder = Mock(busy=False)
+        self.decoder = Mock(spec=Listener, busy=False)
         self.asr = Transcriber(self.decoder)
         self.addCleanup(self.asr.close)
 
@@ -33,8 +34,7 @@ class TranscriberTests(unittest.TestCase):
         self.assertEqual(len(samples), (8 + 50 + 23) * 320)  # pre-roll, voice, silence
         self.assertEqual(sum(bool(x) for x in samples), 16000)
         self.assertEqual((samples[0], samples[-1]), (0, 0))
-        self.decoder.start.assert_not_called()
-        self.decoder.poll.side_effect = [("transcribing", ""), ("result", "再等5分钟。")]
+        self.decoder.poll.side_effect = [None, ("result", "再等5分钟。")]
         self.assertIsNone(self.asr.poll())
         self.assertEqual(self.asr.poll(), "再等5分钟。")
 
@@ -80,7 +80,6 @@ class TranscriberTests(unittest.TestCase):
                 self.decoder.decode_pcm.assert_called_once()
                 self.decoder.poll.return_value = ("result", phrase)
                 self.assertEqual(self.asr.poll(), phrase.strip() or None)
-        self.decoder.start.assert_not_called()
 
     def test_natural_dialogue_and_corrections_reach_the_agent_verbatim(self):
         self.assert_transcripts(

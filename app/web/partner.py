@@ -6,8 +6,11 @@ from time import monotonic, time
 from adapters.map_api import retry_message, today
 
 from coach.session import uid, FRESHNESS
-from .voice import COOLDOWN, PHRASES
 
+
+COOLDOWN = 600
+CATEGORIES = {"phone_question": "phone", "permit_expired": "phone",
+              "combined_signals": "break", "callback_due": "callback"}
 IDLE, LIMIT = 90, 300
 PERSONAS = {
     "calm": "你是克制温和的自习搭子。每次用10～20字自然中文短句，商量口吻，不说教、不卖萌。",
@@ -95,6 +98,7 @@ class Call:
 class Partner:
     def __init__(self, bridge):
         self.bridge = bridge
+        self.last_spoken = {}
         self.persona = "calm"
         self.owner = self.seen = None
         self.message = ""
@@ -239,7 +243,7 @@ class Partner:
                     call.cut()
                 return
             if call.played.is_set() and call.prompt and call.prompt not in s.spoken:
-                c.voice.last[PHRASES[call.reason][0]] = now
+                self.last_spoken[CATEGORIES[call.reason]] = now
                 s.mark_spoken(call.prompt)
                 call.prompt = None
             if s.protected:
@@ -249,9 +253,6 @@ class Partner:
             return
         when, reason = s.prompts[p]
         if p == self.seen:
-            if (c.voice.playing == p and p not in s.spoken and reason in PREVIEWS
-                    and not self.evidence(s, d.sensors, reason, now)):
-                s.withdraw_preview()
             return
         if s.previewing:
             return
@@ -261,11 +262,11 @@ class Partner:
             s.withdraw_preview()
             return
         if (not self.owner or self.retry_at > time() or (call and call.retry_at > time())
-                or reason not in PHRASES or p in s.spoken or not s.reliable
-                or s.now - (due if due is not None else when) > FRESHNESS or c.voice.listener):
+                or reason not in CATEGORIES or p in s.spoken or not s.reliable
+                or s.now - (due if due is not None else when) > FRESHNESS):
             return
-        category = PHRASES[reason][0]
-        if category != "callback" and now-c.voice.last.get(category, -COOLDOWN) < COOLDOWN:
+        category = CATEGORIES[reason]
+        if category != "callback" and now-self.last_spoken.get(category, -COOLDOWN) < COOLDOWN:
             return
         if call:
             if not call.busy and not call.playing and monotonic() - call.last_voice >= 2:

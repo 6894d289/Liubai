@@ -86,19 +86,18 @@ Set-Location Liubai
 
 ## 软件架构
 
-[![留白 R007 软件架构，含本机识别、35B 持机判断与主动对话、语音合成和独立文字复核](docs/images/architecture.svg)](docs/images/architecture.svg)
+[![留白 R008 软件架构，三层九块，涵盖本地感知、35B 判断与工具执行、桌面伙伴和工作台](docs/images/architecture.svg)](docs/images/architecture.svg)
 
-[当前架构图（Mermaid）](docs/architecture.mmd) · [本机会话](coach/session.py) · [感知与追踪](coach/sensing.py) · [Web 控制器](app/web/controller.py) · [语音会话](app/web/agent.py) · [白名单工具](app/web/tools.py) · [语音合成](app/web/tts.py) · [异步复核](app/web/models.py)
+[当前架构图（Mermaid）](docs/architecture.mmd) · [本机会话](coach/session.py) · [感知与追踪](coach/sensing.py) · [Web 控制器](app/web/controller.py) · [语音会话](app/web/agent.py) · [白名单工具](app/web/tools.py) · [语音合成](app/web/tts.py) · [异步单帧判断](app/web/models.py)
 
-- **本地感知**采用 MediaPipe 与 YOLOX-Tiny。视觉子进程提取人脸、手部和候选物体特征，`Tracker` 把多帧证据转成事件，`Session` 检查约定、勿扰和证据是否仍然有效。
+- **本地感知**用一个采集流。有页面看预览时约 6 FPS，YOLOX-Tiny（ONNX Runtime CPU）与 MediaPipe 通常每秒分析 1 帧，发现手机后升至 2 帧，按需检测手部，降载时每 2 秒分析 1 帧。`Tracker` 汇集连续证据，`Session` 检查约定、勿扰和思考保护。
 - **[持机视觉判断](app/web/phone_vision.py)（默认关闭）**在「感知与设备」单独授权。无许可且连续持机满 10 秒时，向 MAP 35B 发送一帧内存画面、任务类型和约定摘要。看到纸质资料、证据不足或超时都保持安静。仅屏幕提示不会升级。语音询问另需实时语音授权，预告 6 秒后仍须确认持机。
-- **本地交互**支持文字、按钮、按键说话和可选中文播报。SenseVoice Small INT8 转写后复用同一套短句指令。工作台和桌角伙伴共享任务状态，松果 CAM 尚未接入。
-- **实时语音伙伴（可选联网）**在本机转写，麦克风音频不上传。MAP 的 `MiniCPM-V-4.7-35B-A3B` 接收对话文字、任务状态、提醒事件和工具回执。仅在明确要求看图且相机已开启时发送单帧。本机核验工具请求，每轮最多两步。云端朗读优先使用限免的 VoxCPM2，配置固定音色后会随回复发送参考 WAV 和对应原文。可[改用本机慧慧](docs/guide.md#实时语音伙伴)。点「关麦断开」撤销本轮唤醒。
-- **D5 文字复核**通过专用 Web 入口按次授权，由本机 `ReviewGate` 检查会话、授权和时限。下方公开图实验独立运行。
+- **本地交互**支持按钮和[离线文字指令](coach/intents.py)。工作台和桌角伙伴共享任务、预告和进度。松果 CAM 的 2.4 寸屏幕映射仍在计划中。
+- **实时语音伙伴（可选联网）**用 SenseVoice Small INT8 在本机转写，麦克风音频不上传。MAP 的 `MiniCPM-V-4.7-35B-A3B` 接收对话文字、任务状态、提醒事件和工具回执。仅在明确要求看图且相机已开启时发送单帧。本机核验工具请求，每轮最多两步。云端朗读优先使用限免的 VoxCPM2，配置固定音色后会随回复发送参考 WAV 和对应原文。可[改用本机慧慧](docs/guide.md#实时语音伙伴)。点「关麦断开」撤销本轮唤醒。
 
 ## MiniCPM 改变了哪一次决定？
 
-同样是合成的连续持机 10 秒，固定规则都会询问。真实的 MiniCPM-V-4.7-1B 收到「这次查单位，给我两分钟」后建议等待，收到「上次查单位用了两分钟，这次照常提醒」后建议询问。两次建议均通过本机检查。[查看文字复核记录](reports/D5.md)
+在 D5 历史实验中，同样是合成的连续持机 10 秒，固定规则都会询问。真实的 MiniCPM-V-4.7-1B 收到「这次查单位，给我两分钟」后建议等待，收到「上次查单位用了两分钟，这次照常提醒」后建议询问。两次建议均通过本机检查。[查看文字复核记录](reports/D5.md)
 
 另一次实验固定约定和持机时长，只替换两张公开桌面照片。约定为「拿着手机对照桌上纸质资料时先等一下，否则满十秒问我一次。」
 
@@ -115,6 +114,6 @@ Set-Location Liubai
 
 ## 数据与许可
 
-工作台只监听 `127.0.0.1`。日常任务确认保存的进度和偏好写入**未加密**的 `local/progress.sqlite3`。隐藏预览只影响当前页面，需要关闭设备时请用「停止采集」。[数据边界、可选依赖和离线复现](docs/guide.md)
+工作台只监听 `127.0.0.1`。日常任务确认保存的进度和偏好写入**未加密**的 `local/progress.sqlite3`。隐藏预览只影响当前页面，需要关闭设备时请用「停止采集」。[数据边界、依赖与离线使用](docs/guide.md)
 
 Liubai 自有代码采用 [Apache License 2.0](LICENSE)。第三方代码保留各自许可，详见[来源、署名和改动说明](THIRD_PARTY.md)。模型、原始测试图片和录像需按各来源条款另行获取。

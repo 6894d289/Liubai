@@ -57,7 +57,7 @@ def check_offer(rows):
     # vision/function_call. Reject only explicit limited_free=False or non-text models.
     if isinstance(caps, dict):
         if "limited_free" in caps and caps["limited_free"] is not True:
-            raise Unavailable("MAP 标注 35B 当前非限免，已停止。可用本地按键说话。")
+            raise Unavailable("MAP 标注 35B 当前非限免，已停止。可用本地文字指令。")
         if caps.get("input_text", True) is False:
             raise Unavailable("当前 MAP 账号的 MiniCPM-V 35B 不支持文本对话。")
     return model
@@ -153,7 +153,7 @@ class Transcriber:
         except (OSError, RuntimeError, ValueError, ImportError):
             self.close()
             return None
-        if not event or event[0] == "transcribing":
+        if not event:
             return None
         if event[0] != "result":
             self.close()

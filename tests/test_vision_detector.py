@@ -1,7 +1,6 @@
 """Offline detector contract tests using synthetic boxes and a local CPU session."""
 from hashlib import sha256
 from importlib.util import find_spec
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
@@ -12,15 +11,7 @@ from tools import vision_assets as assets
 
 
 class DetectorAssetsTests(TestCase):
-    def test_default_and_environment_overrides(self):
-        with patch.dict(os.environ):
-            os.environ.pop("LIUBAI_DETECTOR", None)
-            self.assertEqual(assets.selected(), assets.TINY_ORT)
-            for name in (assets.BASELINE, assets.TINY, assets.NANO, assets.TINY_ORT):
-                os.environ["LIUBAI_DETECTOR"] = name
-                self.assertEqual(assets.selected(), name)
-
-    def test_selection_is_explicit_and_only_chosen_weights_are_needed(self):
+    def test_three_pinned_assets_checked_offline(self):
         with TemporaryDirectory() as folder, patch("tools.vision_assets.urlopen") as download:
             directory = Path(folder)
             pins = {}
@@ -28,34 +19,30 @@ class DetectorAssetsTests(TestCase):
                 raw = name.encode()
                 (directory / name).write_bytes(raw)
                 pins[name] = ("unused", sha256(raw).hexdigest())
-            with patch.dict(assets.MODELS, pins), patch.dict("os.environ", LIUBAI_DETECTOR=assets.TINY_ORT):
+            self.assertEqual(set(assets.MODELS), set(pins))
+            with patch.dict(assets.MODELS, pins):
                 self.assertEqual(assets.check(directory=directory), assets.TINY_ORT)
-                self.assertEqual(assets.check(directory=directory, detector=assets.TINY), assets.TINY)
-                for backend in (assets.BASELINE, assets.NANO):
-                    with self.assertRaises(FileNotFoundError):
-                        assets.check(directory=directory, detector=backend)
                 (directory / "yolox_tiny.onnx").write_bytes(b"bad")
                 with self.assertRaises(ValueError):
                     assets.check(directory=directory)
-                with self.assertRaises(ValueError):
-                    assets.check(directory=directory, detector="unknown")
+                (directory / "yolox_tiny.onnx").unlink()
+                with self.assertRaises(FileNotFoundError):
+                    assets.check(directory=directory)
                 download.assert_not_called()
 
 
 @skipUnless(find_spec("numpy") and find_spec("cv2"), "requires the local vision environment")
 class YoloXTests(TestCase):
-    @skipUnless(find_spec("onnxruntime") and (assets.DIR / assets.DETECTORS[assets.TINY_ORT]).is_file(),
+    @skipUnless(find_spec("onnxruntime") and (assets.DIR / assets.WEIGHTS).is_file(),
                 "CPU runtime or public Tiny model is not installed")
     def test_installed_cpu_session_with_constant_input(self):
-        with patch.dict(os.environ):
-            os.environ.pop("LIUBAI_DETECTOR", None)
-            with Vision() as vision:
-                self.assertEqual(vision.detector, assets.TINY_ORT)
-                self.assertEqual(vision.detector_label, "YOLOX-Tiny (ONNX Runtime CPU)")
-                model = vision.objects
-                self.assertEqual(model.session.get_providers(), ["CPUExecutionProvider"])
-                self.assertEqual(model.session.get_inputs()[0].shape, [1, 3, 416, 416])
-                self.assertFalse(hasattr(model, "net"))
+        with Vision() as vision:
+            self.assertEqual(vision.detector, assets.TINY_ORT)
+            self.assertEqual(vision.detector_label, "YOLOX-Tiny (ONNX Runtime CPU)")
+            model = vision.objects
+            self.assertEqual(model.session.get_providers(), ["CPUExecutionProvider"])
+            self.assertEqual(model.session.get_inputs()[0].shape, [1, 3, 416, 416])
+            self.assertFalse(hasattr(model, "net"))
 
     @staticmethod
     def _decode_squares(*squares, label=67):
@@ -120,16 +107,3 @@ class YoloXTests(TestCase):
         for _, score, x, y, w, h in results:
             self.assertAlmostEqual(score, .855, places=5)
             np.testing.assert_allclose([x,y,w,h], [32,20,16,24], atol=.001)
-
-    def test_runtime_dispatch_never_uses_both_engines(self):
-        d = _YoloX.__new__(_YoloX)
-        d.input_name = "images"
-        d.net, d.session = Mock(), Mock()
-        d.session.run.return_value = ["cpu"]
-        self.assertEqual(d._forward("blob"), "cpu")
-        d.session.run.assert_called_once_with(None, {"images": "blob"})
-        d.net.setInput.assert_not_called()
-        d.session = None
-        d.net.forward.return_value = "opencv"
-        self.assertEqual(d._forward("blob"), "opencv")
-        d.net.setInput.assert_called_once_with("blob")

@@ -19,41 +19,23 @@ export const modes = {idle:'轻量待机', background:'后台陪伴', full:'完�
 export const sources = {replay:'模拟回放', user:'本人操作', camera:'视觉感知', clock:'本地时钟',
                         windows:'活动统计', board_sim:'板端模拟', board:'板端'}
 export const boardStatus = s => s.boardConnected ? '已连接' : '未连接'
-export function modelStatus(s) {
-  const m=s.model
-  if (!m?.configured) return '未接入'
-  const mode=m.simulated?'离线替身 · ':''
-  if (m.phoneArmed) return m.pending?'正在复核':'已授权一次'
-  if (m.phoneEnabled && !m.authorized) return '待单次授权'
-  return mode+(!m.connected?'未连接':!m.authorized?'未授权':m.pending?'处理中':'已就绪')
-}
-
-const tierNames = {'MiniCPM-V-4.7-1B':'MiniCPM-V 1B 情境复核','MiniCPM-OCR':'MiniCPM-OCR 纸面提取',
-                   'MiniCPM-V-4.7-35B-A3B':'MiniCPM-V 35B 纸面提取'}
-const actionNames = {ask:'询问', wait:'等待', silent:'静默', offer_bookmark:'建议保存进度',
-                     suggest_break:'建议休息', save:'保存进度'}
 const visionActions = {wait:'静默', screen_only:'仅屏幕预告', voice_ask:'预告后按条件询问'}
 const scenes = {paper_lookup:'对照纸质资料', phone_distraction:'可能分心', working:'任务中', uncertain:'无法判断'}
 const resultNames = {pending:'等待返回', valid:'已返回', cancelled:'已取消', timeout:'超时',
-  error:'请求失败', invalid_response:'响应无效', stale_or_revoked:'已失效', wrong_task:'任务已变更',
-  blocked:'已阻止发送', connection_failed:'未能连接', evidence_changed:'证据已变化',
-  '429':'服务限流', rate_limited:'服务限流', too_large:'响应过长', unavailable:'模型不可用',
+  error:'请求失败', invalid_response:'响应无效',
+  blocked:'已阻止发送', evidence_changed:'证据已变化',
+  rate_limited:'服务限流', unavailable:'模型不可用',
   camera_off:'相机已关闭', busy:'复核通道忙'}
 
 export function reviewText(r) {
   if (!r) return null
-  const name=(r.simulated?'离线替身 · ':'')+(r.phase==='vision'?'35B 持机判断':tierNames[r.model] || r.model)
+  const name='35B 持机判断'
   const timing=r.latencyMs==null?'':' · '+r.latencyMs+' ms'
-  const result=resultNames[r.status] || (r.status?.startsWith('HTTP_')?'服务拒绝':'未知')
-  if (r.phase==='vision') {
-    const facts=r.scene ? [scenes[r.scene],r.paper_detail && '纸质资料 '+r.paper_detail].filter(Boolean).join(' · ') : result
-    const final=r.final ? (r.changed && r.status==='valid'?'改判为':'')+visionActions[r.final]+' '+r.final : ''
-    const chain=['本地候选 ask',name+' · '+facts,final].filter(Boolean).join(' → ')
-    return {name,timing,result,chain,final}
-  }
-  const compare=r.comparison==='same'?'一致':r.comparison==='different'?'不同':'无可比建议'
-  return {name,timing,result,compare,rule:actionNames[r.rule] || r.rule,advice:actionNames[r.proposal],
-    final:actionNames[r.final]}
+  const result=resultNames[r.status] || '未知'
+  const facts=r.scene ? [scenes[r.scene],r.paper_detail && '纸质资料 '+r.paper_detail].filter(Boolean).join(' · ') : result
+  const final=r.final ? (r.changed && r.status==='valid'?'改判为':'')+visionActions[r.final]+' '+r.final : ''
+  const chain=['本地候选 ask',name+' · '+facts,final].filter(Boolean).join(' → ')
+  return {name,timing,result,chain,final}
 }
 const labels = ['总览','感知与设备','记忆与偏好','事件回放','规则对照']
 const short = ['总览','感知','记忆','回放','对照']
@@ -87,9 +69,6 @@ export function text(id, value) {
 function header(s, ui) {
   const d = s.devices
   const recording = [d.mode === 'camera' && d.label, d.windows && '活动统计',
-    s.voice?.recording && (s.voice.starting?'麦克风准备中':'麦克风录音中'),
-    s.voice?.enabled && (s.voice.speaking?'正在播报':'语音已开启'),
-    s.model?.phoneArmed && modelStatus(s),
     s.model?.visionEnabled && (s.model.visionPending?'35B 判断中':'35B 单帧已启用'),
     d.background && '后台已授权', d.mode === 'sample' && '公开试播'].filter(Boolean)
   const badge = recording.length ? btn('devices', esc(recording.join(' · ')), 'link liveBadge') : ''
@@ -160,7 +139,7 @@ function updateCamera(s, ui) {
   const d = s.devices, live = d.mode === 'camera', sample = d.mode === 'sample'
   const wants = live && ui.preview === d.feed
   const locked = s.demo || sample || (s.open && !s.running)
-  const authorized = !!s.partner?.owner || live || d.windows || s.voice?.recording || s.voice?.transcribing || s.voice?.speaking
+  const authorized = !!s.partner?.owner || live || d.windows
   const waiting = s.demo ? '模拟回放 · 不采集画面' : sample ? '公开样片在发起页播放' :
     !live ? '摄像头已关闭' : !wants ? '已隐藏本页预览' :
       d.frames ? '等待新画面' : '正在加载本地模型'
@@ -206,35 +185,12 @@ function timeline() {
     <div id="recent"></div></section>`
 }
 function chat() {
-  return `<section class="card chat">${head('对话与约定',
-    '<div class="seg"><div id="pushToTalk" class="seg"></div>'+btn('help','指令帮助','ghost')+'</div>')}
+  return `<section class="card chat">${head('对话与约定',btn('help','指令帮助','ghost'))}
     <div class="suggests flex" id="quick"></div>
     <form class="field" id="chat"><input id="say" autocomplete="off" maxlength="240" spellcheck="false"
       placeholder="输入约定，或告诉留白下一步做什么" aria-label="和留白对话">
       <button class="btn" aria-label="发送">发送</button></form>
-    <div class="small break" id="voiceResult" role="status"></div>
   </section>`
-}
-
-function voiceControls(s, ui) {
-  const v=s.voice
-  if (!v || s.demo) {
-    put('pushToTalk','')
-    put('voiceResult','')
-    return
-  }
-  const busy=v.recording || v.transcribing
-  const own=busy && v.owner===ui.tab
-  const hint=!busy ? '本机识别并执行 · 最长 8 秒' : !own ? '其他页面正在使用语音输入' :
-    v.starting ? '正在准备，请稍候' : v.recording ? '请说话 · 最长 8 秒' : '正在本机转写'
-  const action=own ? (v.recording?btn('listen_stop','停止说话','quick danger'):'')+
-    btn('listen_cancel','放弃','ghost') : btn('listen_start',i('wave',15)+'开始说话','quick','',busy)
-  put('pushToTalk',s.running?`<span class="tiny" role="status">${hint}</span>`+action:'')
-  const heard=ui.heard
-  const echo=heard ? (heard.text ? `转写原文「${esc(heard.text)}」 ` : '转写为空。')+
-    esc(heard.message || (heard.ok?'已执行。':'请改用文字或按钮。'))+
-    (heard.text?btn('voice_fill','填入原文','link'):'') : ''
-  put('voiceResult',[echo,esc(v.error)].filter(Boolean).join('<br>'))
 }
 
 function taskForm(s, ui) {
@@ -264,7 +220,7 @@ export function summary(s) {
       ${[['工作计时', clock(a.active_s,true)],['屏幕询问',a.reminders],['确认有用',a.useful],
         ['确认误扰',a.unwanted],['未评价',a.unconfirmed],['确认回到任务',a.recovered]].map(([k,v]) =>
         `<div><div class="label">${k}</div><b class="num">${v}</b></div>`).join('')}
-    </div><p class="small">本轮主动播报 ${a.voice_count ?? 0} 次，试听不计入。${a.quiet_returns?'预告期内放下手机 '+a.quiet_returns+' 次（无声拉回）。':''}放下手机不计入回到任务。</p></section>`
+    </div><p class="small">本轮主动播报 ${a.voice_count ?? 0} 次。${a.quiet_returns?'预告期内放下手机 '+a.quiet_returns+' 次（无声拉回）。':''}放下手机不计入回到任务。</p></section>`
 }
 
 function homepage(s, ui) {
@@ -280,9 +236,8 @@ function homepage(s, ui) {
 function rowsHTML(rows) {
   return rows.map(e => {
     const r=reviewText(e.review)
-    const comparison=e.review?.comparison?'与本地规则'+r.compare:r?.compare
-    const review=r?`<small class="reviewLine">${esc(r.chain ? r.chain+r.timing : r.name+' · '+r.result+r.timing+' · '+comparison)}</small>`:''
-    const basis=e.basis==='minicpm'?'MiniCPM 复核':e.basis==='simulated_response'?'模拟响应':'本地规则'
+    const review=r?`<small class="reviewLine">${esc(r.chain+r.timing)}</small>`:''
+    const basis=e.basis==='minicpm'?'35B 单帧判断':'本地规则'
     return btn('entry:'+e.id, `<time>${esc(e.time)}</time>
       <span class="description"><b>${esc(e.title)}</b><span>${esc(e.text)}${review}</span></span>
       <span class="tag">${sources[e.source] ? sources[e.source]+' · ' : ''}${basis}</span>${i('right',15)}`,'entry')
@@ -368,7 +323,6 @@ function updateSpace(s,ui) {
     [['almost','还差一点'],['later:300','五分钟后再问'],['think','我在思考'],['save','存进度'],['rest','休息一下']] :
     [['save','存进度'],[s.status==='paused'?'resume':'return',s.status==='paused'?'继续工作':'我回来了']]
   put('quick',quick.map(([a,t]) => btn(a,t,'quick')).join(''))
-  voiceControls(s,ui)
 }
 
 function devicePage() {
@@ -380,30 +334,12 @@ function devicePage() {
 }
 
 function deviceState(s) {
-  const armed=s.model?.phoneArmed
   const vision=!!s.model?.visionEnabled
-  const ready=s.model?.phoneEnabled && !s.demo
-  const canArm=!vision && s.running && s.devices.mode==='camera' && !s.protected && s.reliable &&
-    !s.prompt && !s.manual && !s.allowance && !s.model?.phoneProcessed && s.permission==null
-  const access=armed ? btn('model_off','撤销复核','outline danger') :
-    ready ? btn('model_once','单次文字复核','outline','',!canArm) : btn('compare','规则对照','link')
-  const note=vision?'。持机视觉判断开启时，不能同时授权文字复核。':armed?'。可撤销待处理的复核。':ready?
-    '。开始任务并单独开启相机，在无许可、无静默时可授权一次。':'。默认使用本地规则。'
-  const v=s.voice || {}
-  const speech=v.error ? esc(v.error) : !s.running || s.demo ? '开始日常任务后可开启。' :
-    v.enabled ? `本轮主动播报 ${s.summary.voice_count ?? 0} 次。同类提醒至少间隔 10 分钟。` :
-    '本轮默认关闭。开启后可试听，不会开启麦克风。'
   put('capabilities',`${head('其他能力')}
-      ${setting('语音播报',speech,
-        '<div class="seg">'+btn('voice_test',v.speaking?'播报中':'试听一句','outline','',
-          !v.enabled || !s.running || s.protected || !s.reliable || s.permission>0 || v.speaking || v.recording || v.transcribing)+
-        toggle(v.enabled?'voice_off':'voice_on','播报',v.enabled,!v.enabled && (!s.running || s.demo))+'</div>')}
-      ${setting('按键说话','在总览的「对话与约定」点击开始说话，最长 8 秒。音频只在本机内存中处理，停止后尝试执行指令。')}
-      ${setting('MiniCPM-V 文字复核',modelStatus(s)+note,access)}
       ${setting('MiniCPM-V 语音伙伴',s.partner?.owner?'本轮事件可唤醒 · 关麦断开可撤权。':'点顶部语音或桌面伙伴的小脸开始。本地转写，向 MAP 发送文本和任务状态，明确要求看桌面时发送单帧。')}
       ${setting('松果 CAM',boardStatus(s)+'。视线和亮度仅控制本页的模拟镜像。')}`)
   const d = source(s), active = d.mode==='camera', blocked = s.demo || d.mode==='sample' || s.open&&!s.running
-  const visionNote=armed?'请先撤销单次文字复核。':!active || !s.running?'请先开始日常任务并开启相机。':
+  const visionNote=!active || !s.running?'请先开始日常任务并开启相机。':
     s.model?.visionPending?'正在判断，可随时关闭。':s.allowance || s.permission>0?'查资料许可生效时不发图。':
     vision?'本轮已开启。关闭相机或切换任务后重置。':'默认关闭。'
   put('permissions',head('输入与权限',btn('stop_inputs','停止采集','outline danger','',
@@ -412,10 +348,10 @@ function deviceState(s) {
     setting(esc(d.label),active ? '隐藏预览后仍会本机分析。主动要求看图和单独授权的持机判断仍可发送单帧。' : '默认关闭。可在工作台或语音中明确开启。',
       toggle('camera','相机',active,blocked&&!active))+
     setting('持机视觉判断（35B 单帧）',visionNote+'启用后，每段连续持机满 10 秒且无许可时，向 MAP 35B 发送 1 帧画面、任务类型和约定摘要。画面不落盘，语音需另开。',
-      toggle('phone_vision','视觉判断',vision,!vision && (s.demo || !s.running || !active || armed)))+
+      toggle('phone_vision','视觉判断',vision,!vision && (s.demo || !s.running || !active)))+
     setting('Windows 活动统计',d.windows?esc(d.activity):'日常任务运行时可单独开启，只显示应用大类、空闲和切换次数。',
       toggle('windows','活动',d.windows,blocked||!s.running))+
-    setting('后台陪伴','页面隐藏时允许已开启的相机、活动统计和播报继续。桌面伙伴可独立通话，隐藏控制台后继续感知仍需授权。',
+    setting('后台陪伴','页面隐藏时允许已开启的相机和活动统计继续。桌面伙伴可独立通话，隐藏控制台后继续感知仍需授权。',
       toggle('background','后台',d.background,blocked&&!d.background)))
   const [front, writing, dock] = d.calibrated
   put('calibration',head('本次校准',btn('cal_reset','重置校准','ghost','',!active))+

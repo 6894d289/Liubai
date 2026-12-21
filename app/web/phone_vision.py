@@ -7,7 +7,7 @@ import sqlite3
 from time import monotonic
 
 from adapters import map_api
-from adapters.minicpm import PhoneContext, REVIEW_SECONDS, paper_facts
+from adapters.minicpm import PhoneContext, paper_facts
 from coach.session import PHONE_WAIT
 from . import agent
 
@@ -59,7 +59,7 @@ def review(item, stop, ledger):
     """Single worker. Account discovery and the one image share a deadline and MAP ledger."""
     day = map_api.today()
     report = dict(day=day, requests=None, retry_at=0, sent=False)
-    deadline = monotonic() + min(item.timeout_s, REVIEW_SECONDS)
+    deadline = monotonic() + min(item.timeout_s, map_api.REVIEW_SECONDS)
 
     def done(status, payload=None):
         return map_api.Reply(dict(report, status=status), payload)
@@ -76,7 +76,7 @@ def review(item, stop, ledger):
     if (item.model != agent.MODEL or item.kind != "phone_held" or "hand" not in item.signals
             or type(item.duration) not in (int, float) or not item.duration >= PHONE_WAIT
             or not isinstance(item.context, PhoneContext)
-            or item.context.shadow or type(jpeg) is not bytes or not jpeg.startswith(b"\xff\xd8\xff")
+            or type(jpeg) is not bytes or not jpeg.startswith(b"\xff\xd8\xff")
             or not jpeg.endswith(b"\xff\xd9") or jpeg.count(b"\xff\xd8") != 1 or jpeg.count(b"\xff\xd9") != 1):
         return done("blocked")
     try:

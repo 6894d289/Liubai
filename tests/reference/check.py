@@ -1,8 +1,8 @@
-import struct,sys,json,hashlib,subprocess
+import struct,sys,json,subprocess
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from adapters.maix import Detection,encode,decode
-from tools.replay import simulated
+from tests.scenarios import simulated
 from tests.reference.maix_pure import encode_objs,decode_objs
 objs=(Detection(11,22,33,44,67,.875),Detection(-9,4,51,43,0,.75))
 orig=encode_objs(objs)
@@ -32,4 +32,3 @@ print(json.dumps(dict(simulated=True,device=False,maix=dict(encoding='<hhHHHf',r
     bytes=len(orig),payload_hex=orig.hex(),upstream_decode_error=issue,local_roundtrip_equal=decode(orig)==objs),
     stretchly=upstream,scope='Original Scheduler with node:test mock timers. Pure encode_objs/decode_objs only. No GUI or hardware imported.'),
     indent=2,ensure_ascii=False))
-

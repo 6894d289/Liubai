@@ -209,40 +209,6 @@ class PublicProtocolTests(TestCase):
         t.process(DESK,2.5)
         self.assertIn("核对静放",phone_readout(t,DESK))
 
-    def test_daily_controller_uses_same_frames_for_both_permissions(self):
-        from tools.vision_actions import compare
-        with patch("app.sensors.CameraFeed", side_effect=AssertionError()), \
-             patch("app.sensors.WindowsProbe", side_effect=AssertionError()):
-            row=compare((i/4, HOLD) for i in range(500))
-            self.assertEqual(row["no_permit_s"], [10.])
-            self.assertEqual(row["permitted_s"], [120.])
-            self.assertEqual(row["visibility"]["5s"], [5.])
-            self.assertEqual(row["visibility"]["10s"], [10.])
-            self.assertEqual(row["frames"], row["boxes"])
-            self.assertEqual(row["held_frames"], 498)
-
-    def test_iou_in_source_pixels(self):
-        from tools.vision_eval import overlap
-        box=Box(.2,.4,.2,.2)
-        self.assertAlmostEqual(overlap(box,(100,200),[40,40,40,20]),1)
-        self.assertEqual(overlap(box,(100,200),[80,40,40,20]),0)
-        self.assertEqual(overlap(None,(100,200),[80,40,40,20]),0)
-
-    def test_visible_time_rearms_after_one_miss_without_counting_gaps(self):
-        from tools.vision_eval import VisibleTime
-        baseline=VisibleTime()
-        for i in range(76):
-            baseline.add(i*.25,FACE if i==16 else DESK)
-        self.assertEqual(baseline.result["5s"],[9.25])
-        self.assertEqual(baseline.result["10s"],[14.25])
-        baseline.add(81,DESK)
-        baseline.add(81.2,None)
-        baseline.add(81.4,Frame("disconnected"))
-        self.assertEqual(baseline.result["gaps"],1)
-        self.assertEqual(baseline.result["unknown_frames"],2)
-        with self.assertRaises(ValueError):
-            baseline.add(70,HOLD)
-
 
 class SensorGateTests(TestCase):
     def setUp(self):

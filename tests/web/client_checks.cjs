@@ -11,7 +11,7 @@ const document = {
   addEventListener:(name,fn)=>{ events[name]=fn }
 }
 for (const id of ('screen tools nav notice bottom resource diagnostics connection toast dialogStatus modal step '+
-    'cameraTools shade canvas hud stamp expand mirrorStatus recent capabilities permissions reviewAgreement').split(' ')) {
+    'cameraTools shade canvas hud stamp expand mirrorStatus recent capabilities permissions').split(' ')) {
   nodes[id] = {id, dataset:{}, open:false, classList:{toggle(){}}, setAttribute(){}, setSelectionRange(){},
     contains:()=>false, querySelector:()=>null, replaceChildren(){this.innerHTML=''}, addEventListener(){},
     showModal(){this.open=true}, close(){this.open=false}}
@@ -19,7 +19,7 @@ for (const id of ('screen tools nav notice bottom resource diagnostics connectio
 const state = {
   status:'active',open:true,running:true,task:'示例任务',scope:'报告',epoch:'initial',seq:1,version:4,
   bookVersion:1,accessVersion:1,recent:[],card:{kind:'quiet'},resources:{requested:'idle',level:0},
-  summary:{model_calls:0},boardConnected:false,model:{configured:false},
+  summary:{model_calls:0},boardConnected:false,model:{visionEnabled:false,visionPending:false},
   devices:{feed:'',mode:'',label:'虚拟相机',calibrated:[false,false,false]}
 }
 let stream, n=0, respond
@@ -173,50 +173,13 @@ async function run() {
   hide(false)
   assert.equal(commands('view').some(p=>p.preview==='hidden-feed'),false)
 
-  const review={model:'MiniCPM-V-4.7-1B',simulated:true,status:'valid',latencyMs:12.5,
-    rule:'ask',proposal:'wait',comparison:'different'}
-  push({recent:[{id:'event1',source:'replay',signals:[],evidence:['event1'],review}],
-    boardConnected:true,summary:{model_calls:3},model:{configured:true,simulated:true,connected:true,authorized:true}})
+  push({boardConnected:true,summary:{model_calls:3}})
   assert.match(nodes.mirrorStatus.textContent,/已连接/)
   assert.match(nodes.resource.innerHTML,/API 3/)
-  assert.match(nodes.recent.innerHTML,/离线替身.*1B.*12.5 ms.*不同/)
-  await click('entry:event1')
-  assert.match(nodes.modal.innerHTML,/本地规则采用询问。模型建议等待/)
-  await click('close')
   await click('devices')
-  assert.match(nodes.capabilities.innerHTML,/离线替身.*已就绪/)
-  push({model:{configured:true,phoneEnabled:true,connected:true}, reliable:true})
-  assert.match(nodes.capabilities.innerHTML,/单次文字复核/)
-  await click('model_once')
-  assert.match(nodes.modal.innerHTML,/报告任务/)
-  assert.doesNotMatch(nodes.modal.innerHTML,/示例任务/)
-  nodes.reviewAgreement.value='这次查单位，给我两分钟'
-  hide(true)
-  hide(false)
-  await click('confirm')
-  assert.equal(commands('model_once').length,0)
-  await click('close')
   respond=null
-  await click('model_once')
-  await click('confirm')
-  assert.equal(commands('model_once').length,1)
-  const grant=commands('model_once')[0].args
-  assert.equal(grant.agreement,nodes.reviewAgreement.value)
-  assert.equal(grant.scope,'报告')
-  assert.equal(grant.confirmed,true)
-  assert.equal(grant.task,undefined)
-  push({model:{configured:true,phoneEnabled:true,phoneArmed:true,authorized:true}})
-  assert.match(nodes.capabilities.innerHTML,/撤销复核/)
-  assert.match(nodes.permissions.innerHTML,/请先撤销单次文字复核.*data-a="phone_vision"\s+disabled/s)
-  await click('model_off')
-  assert.equal(commands('model_off').length,1)
-  push({recent:[{id:'result',source:'clock',basis:'minicpm',signals:[],evidence:['event1'],
-    review:{...review,simulated:false,final:'wait',usage:{prompt_tokens:220,completion_tokens:35}}}]})
-  await click('entry:result')
-  assert.match(nodes.modal.innerHTML,/模型建议等待，最终等待。.*输入 220 .*输出 35 token/)
-  await click('close')
-  push({model:{configured:false},boardConnected:false})
-  assert.match(nodes.capabilities.innerHTML,/未接入.*未连接/s)
+  push({boardConnected:false,reliable:true})
+  assert.match(nodes.capabilities.innerHTML,/MiniCPM-V 语音伙伴.*未连接/s)
 
   // Single-frame review requires explicit consent for the current camera feed.
   assert.match(nodes.permissions.innerHTML,/持机视觉判断（35B 单帧）.*aria-checked="false" data-a="phone_vision"/s)
@@ -229,9 +192,9 @@ async function run() {
   await click('phone_vision')
   await click('confirm')
   assert.deepEqual(commands('phone_vision')[0].args,{enabled:true,access:state.accessVersion,feed:'replacement-feed'})
-  push({model:{configured:true,phoneEnabled:true,visionEnabled:true,visionPending:true}})
+  push({model:{visionEnabled:true,visionPending:true}})
   assert.match(nodes.tools.innerHTML,/35B 判断中/)
-  assert.match(nodes.capabilities.innerHTML,/data-a="model_once"\s+disabled/)
+  assert.match(nodes.permissions.innerHTML,/aria-checked="true" data-a="phone_vision"/)
   let release
   respond=cmd=>cmd.op==='phone_vision' ? response({seq:state.seq}) : new Promise(resolve=>{release=resolve})
   await click('cal_reset')
@@ -246,7 +209,7 @@ async function run() {
     scene:'paper_lookup',phone_in_hand:true,paper_visible:true,paper_detail:'左侧<笔记>',
     proposal:'voice_ask',final:'wait',changed:true,latencyMs:702}
   const candidate={id:'grip',time:'00:10',source:'camera',signals:['hand'],evidence:['grip'],review:visual}
-  push({model:{configured:false},recent:[candidate]})
+  push({model:{visionEnabled:false,visionPending:false},recent:[candidate]})
   assert.match(nodes.recent.innerHTML,/本地候选 ask.*35B.*左侧&lt;笔记&gt;.*改判为静默 wait.*702 ms/)
   await click('why')
   assert.match(nodes.modal.innerHTML,/local_rule.*可见纸质资料 是.*paper_lookup → voice_ask.*静默 wait/s)
@@ -256,103 +219,16 @@ async function run() {
   assert.match(nodes.recent.innerHTML,/超时.*静默 wait/)
   assert.doesNotMatch(nodes.recent.innerHTML,/改判为/)
 
-  // Only the current page can fetch its transcript, even with shared state updates.
-  const voice={enabled:false,recording:false,transcribing:false,speaking:false,error:'',owner:'',hasResult:false}
-  const tab=commands('view').at(-1).tab
-  push({voice})
-  assert.match(nodes.capabilities.innerHTML,/试听一句.*aria-checked="false" data-a="voice_on"/s)
-  await click('voice_on')
-  assert.equal(commands('voice_on').length,0)
-  push({accessVersion:state.accessVersion+1})
-  await click('confirm')
-  assert.equal(commands('voice_on').length,0)
-  await click('close')
-  await click('voice_on')
-  await click('confirm')
-  assert.equal(commands('voice_on')[0].args.confirmed,true)
-  assert.equal(commands('voice_on')[0].args.access,state.accessVersion)
-  push({voice:{...voice,enabled:true}})
-  assert.match(nodes.tools.innerHTML,/语音已开启/)
-  await click('voice_test')
-  await click('voice_off')
-  assert.equal(commands('voice_test').length,1)
-  assert.equal(commands('voice_off').length,1)
   await click('overview')
-  for (const id of ['say','taskName','pushToTalk','voiceResult','level'])
+  for (const id of ['say','taskName','level'])
     nodes[id]={value:'',contains:()=>false,focus(){}}
-  push({voice:{...voice,hasResult:true},level:3})
-  assert.equal(commands('listen_result').length,0)
+  push({level:3})
   assert.match(nodes.level.innerHTML,/L3.*语音/)
-  assert.match(nodes.pushToTalk.innerHTML,/开始说话/)
-  let recognized={text:'没有 <匹配>',ok:false,message:'请纠正'}
-  respond=cmd=>{
-    if (cmd.op==='listen_result') {
-      assert.equal(cmd.token,'private')
-      assert.equal(cmd.tab,tab)
-      return response(recognized)
-    }
-    if (cmd.op==='listen_stop') change({voice:{...voice,owner:tab,transcribing:true}})
-    else change({voice:{...voice,owner:tab,recording:true,starting:true}})
-    return response({seq:state.seq,token:'private'})
-  }
-  await click('listen_start')
-  assert.match(nodes.pushToTalk.innerHTML,/正在准备/)
-  push({voice:{...voice,owner:tab,recording:true}})
-  assert.match(nodes.pushToTalk.innerHTML,/请说话/)
-  assert.match(nodes.pushToTalk.innerHTML,/停止说话/)
-  await click('listen_stop')
-  assert.match(nodes.pushToTalk.innerHTML,/本机转写/)
-  push({voice:{...voice,hasResult:true}})
-  await flush()
-  assert.equal(nodes.say.value,recognized.text)
-  assert.match(nodes.voiceResult.innerHTML,/没有 &lt;匹配&gt;.*请纠正/)
-  push()
-  assert.equal(commands('listen_result').length,1)
-  assert.equal(commands('say').length,0)
-  await click('devices')
-  nodes.say.value=''
-  await click('overview')
-  assert.equal(nodes.say.value,recognized.text)
-
-  // A result can reach SSE before the listen_start reply. Keep an existing draft.
-  respond=cmd=>{
-    if (cmd.op==='listen_result') return response(recognized)
-    push({voice:{...voice,hasResult:true}})
-    return response({seq:state.seq,token:'early'})
-  }
-  recognized={text:'仍需更正',ok:false}
-  await click('listen_start')
-  assert.equal(nodes.say.value,recognized.text)
-  nodes.say.value='手写草稿'
-  events.input({target:{id:'say',value:nodes.say.value}})
-  recognized={text:'手写草稿不能被覆盖',ok:false}
-  await click('listen_start')
-  assert.equal(nodes.say.value,'手写草稿')
-  assert.match(nodes.voiceResult.innerHTML,/手写草稿不能被覆盖.*填入原文/s)
-  recognized={text:'我 在 思考',ok:true,message:'已执行'}
-  await click('listen_start')
-  assert.match(nodes.voiceResult.innerHTML,/我 在 思考.*已执行/)
-  assert.equal(nodes.say.value,'手写草稿')
-  recognized={text:'',ok:false,message:'麦克风不可用'}
-  await click('listen_start')
-  assert.match(nodes.voiceResult.innerHTML,/麦克风不可用/)
-  let deliver
-  respond=cmd=>{
-    if (cmd.op==='listen_result') return new Promise(resolve=>{deliver=resolve})
-    push({voice:{...voice,hasResult:true}})
-    return response({seq:state.seq,token:'late'})
-  }
-  await click('listen_start')
-  push({epoch:'fresh',voice})
-  deliver(response({text:'过期转写',ok:false}))
-  await flush()
-  assert.equal(nodes.voiceResult.innerHTML,'')
+  nodes.say.value='我在思考'
+  events.input({target:nodes.say})
+  await events.submit({preventDefault(){},target:{id:'chat'}})
+  assert.deepEqual(commands('say')[0].args,{text:'我在思考'})
   assert.equal(nodes.say.value,'')
-  push({epoch:'demo',demo:true,replay:{index:0,count:1}})
-  assert.equal(nodes.pushToTalk.innerHTML,'')
-  const starts=commands('listen_start').length
-  await click('listen_start')
-  assert.equal(commands('listen_start').length,starts)
   checkBargeIn()
   await checkFace()
   checkUsage()

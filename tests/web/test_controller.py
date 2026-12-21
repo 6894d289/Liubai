@@ -11,15 +11,12 @@ import unittest
 from unittest.mock import patch
 
 from adapters.camera import Packet
-from adapters.replay import STORY, TASK
+from adapters.replay import STORY
 from adapters.vision import Box, Frame
 from app.web.bridge import Bridge
 from app.web.controller import Conflict, Controller
-from app.web.models import ModelProvider
 from coach.notebook import SCOPES
 from coach.session import uid
-from tests.test_d6 import FakeListener, FakeSpeaker
-from tools.replay import candidate
 
 
 class Feed:
@@ -79,9 +76,7 @@ class ControllerTests(unittest.TestCase):
                         private_ws_mib=32, private_mib=34)}, system=dict(available_mib=2048, commit_pct=70))
 
         self.b = Bridge()
-        self.speaker, self.listener = FakeSpeaker(), FakeListener()
         self.c = Controller(self.b, self.root, mode, clock=lambda: self.now, read=read,
-                            speaker_factory=lambda: self.speaker, listener_factory=lambda: self.listener,
                             feed_factory=feed, probe_factory=Activity, source_label="合成帧")
         self.addCleanup(self.c.close_session)
         self.c.tick(self.now)
@@ -119,194 +114,21 @@ class ControllerTests(unittest.TestCase):
                 self.c.command(self.data(op))
         self.assertFalse(self.feeds or self.dev["windows"] or self.dev["background"])
 
-    def spoken(self, text):
-        token = self.do("listen_start")["token"]
-        self.assertTrue(self.state["voice"]["recording"])
-        self.do("listen_stop")
-        self.assertTrue(self.state["voice"]["transcribing"])
-        self.listener.events.append(("result", text))
-        self.elapse(.25)
-        self.assertTrue(self.state["voice"]["hasResult"])
-        return self.c.command(dict(op="listen_result", token=token, tab=self.tab, epoch=self.c.epoch))
-
-    def test_voice_consent_and_demo_rejection(self):
-        self.assertFalse(self.state["voice"]["enabled"])
-        with self.assertRaises(ValueError):
-            self.do("listen_start")
+    def test_offline_text_is_independent_of_partner_and_preserves_negation(self):
         self.start()
-        with self.assertRaisesRegex(ValueError, "确认"):
-            self.do("voice_on")
-        old = self.state["accessVersion"]
-        self.do("voice_on", confirmed=True, access=old)
-        self.do("voice_off")
-        with self.assertRaises(Conflict):
-            self.do("voice_on", confirmed=True, access=old)
-        self.demo()
-        for op in ("voice_on", "voice_test", "listen_start"):
+        with patch("socket.socket", side_effect=AssertionError("no network")):
+            self.do("say", text="再给我五分钟吧")
+            due = self.c.session.due
+            self.assertEqual(due, 300)
             with self.assertRaises(ValueError):
-                self.do(op, confirmed=True)
-        self.assertFalse(self.speaker.lines or self.listener.starts)
-
-    def test_voice_uses_say_and_returns_raw_text_without_broadcast(self):
-        self.start()
-        raw = "再 等 五 分钟"
-        with patch.object(self.c, "say", wraps=self.c.say) as say:
-            result = self.spoken(raw)
-            say.assert_called_once_with(raw)
-        self.assertEqual(result["text"], raw)
-        self.assertTrue(result["ok"])
-        self.assertEqual(self.state["due"], self.c.session.now+300)
-        self.assertTrue(self.spoken("我 在 思考")["ok"])
-        self.assertIsNone(self.state["due"])
-        self.assertEqual(self.state["quiet"], 300)
-        self.assertTrue(self.spoken("取消")["ok"])
-        self.assertIsNone(self.state["quiet"])
-        self.assertFalse(self.state["voice"]["enabled"])
-        self.assertFalse(self.speaker.lines)
-        for text in ("", "听 写 错 了", "继续工作"):
-            result = self.spoken(text)
-            self.assertFalse(result["ok"])
-            self.assertEqual(result["text"], text)
-            self.assertTrue(result["message"])
-        draft = self.spoken("下一步核对未保存的文字")
-        self.assertEqual((draft["dialog"],draft["step"]), ("draft", "核对未保存的文字"))
-        self.assertFalse(self.c.session.book.notes())
-        for text in (raw, "听 写 错 了", draft["step"]):
-            self.assertNotIn(text.encode(), self.b.latest.state+self.b.latest.history+self.b.latest.book)
-            self.assertNotIn(text, str(self.c.cache))
-
-    def test_voice_result_owner_only_and_autostop(self):
-        self.start()
-        self.view(tab=self.other)
-        self.listener.ready = False
-        token = self.do("listen_start")["token"]
-        self.assertTrue(self.state["voice"]["starting"])
-        self.listener.ready = True
-        self.elapse(.25)
-        self.assertFalse(self.state["voice"]["starting"])
-        self.assertNotIn(token, str(self.c.cache))
-        with self.assertRaises(ValueError):
-            self.c.command(self.data("listen_stop") | {"tab":self.other})
-        self.listener.events.extend([("transcribing", ""), ("result", "取消")])
-        self.elapse(.25)
-        self.assertTrue(self.state["voice"]["transcribing"])
-        self.elapse(.25)
-        data = dict(op="listen_result", tab=self.tab, epoch=self.c.epoch, token=token)
-        for change in (dict(tab=self.other), dict(token="wrong")):
-            with self.assertRaises(ValueError):
-                self.c.command(data | change)
-        self.assertTrue(self.c.command(data)["ok"])
-        with self.assertRaises(ValueError):
-            self.c.command(data)
-
-    def test_voice_mic_and_recognizer_failure_leave_text_usable(self):
-        self.start()
-        with patch.object(self.listener, "start", side_effect=OSError("private detail")):
-            token = self.do("listen_start")["token"]
-        result = self.c.command(dict(op="listen_result", tab=self.tab, epoch=self.c.epoch, token=token))
-        self.assertFalse(result["ok"])
-        self.assertIn("麦克风", result["message"])
-        self.assertNotIn("private detail", str(result))
-        token = self.do("listen_start")["token"]
-        with patch.object(self.listener, "poll", side_effect=RuntimeError()):
-            self.elapse(.1)
-        result = self.c.command(dict(op="listen_result", tab=self.tab, epoch=self.c.epoch, token=token))
-        self.assertFalse(result["ok"] or self.listener.active)
-        self.do("say", text="再等五分钟")
-        self.assertIsNotNone(self.state["due"])
-        self.do("cancel")
-        self.assertIsNone(self.state["due"])
-
-    def test_voice_stops_immediately_and_does_not_speak_during_protection(self):
-        for command in ("pause", "rest", "dnd_on", "think", "later", "cancel",
-                        "stop_inputs", "voice_off", "finish", "stop", "switch", "exit"):
-            with self.subTest(command=command):
-                self.create()
-                self.start()
-                self.do("voice_on", confirmed=True)
-                self.do("voice_test")
-                self.do(command, **(dict(demo=True, confirmed=True) if command=="switch" else {}))
-                self.assertEqual(self.speaker.stops, 1)
-                self.assertFalse(self.state["voice"]["speaking"])
-                self.assertEqual(self.state["summary"]["voice_count"], 0)
-                if command in ("pause","rest","dnd_on","think","later","voice_off"):
-                    with self.assertRaises(ValueError):
-                        self.do("voice_test")
-                    self.elapse(1)
-                    self.assertEqual(len(self.speaker.lines), 1)
-
-    def test_voice_owner_loss_and_cancel_block_late_commands(self):
-        for command in ("hidden", "expired", "detached", "navigate", "pause", "stop_inputs",
-                        "listen_cancel", "stop", "switch", "exit"):
-            with self.subTest(command=command):
-                self.create()
-                self.start()
-                self.do("listen_start")
-                self.do("listen_stop")
-                self.listener.events.append(("result", "再等五分钟"))
-                if command == "hidden":
-                    self.view(visible=False)
-                elif command == "expired":
-                    self.elapse(7)
-                elif command == "detached":
-                    self.b.streams.clear()
-                elif command == "navigate":
-                    self.view(screen="devices")
-                else:
-                    self.do(command, **(dict(demo=True, confirmed=True) if command=="switch" else {}))
-                self.elapse(.25)
-                self.assertEqual(self.listener.cancels, 1)
-                self.assertIsNone(self.c.session.due)
-                self.assertFalse(self.c.voice.listener or self.c.voice.result)
-
-    def test_voice_reuses_idle_worker_and_releases_it_on_session_controls(self):
-        for command in ("pause", "rest", "cancel", "stop_inputs", "finish", "stop", "switch", "exit"):
-            with self.subTest(command=command):
-                self.create()
-                self.start()
-                self.assertIsNone(self.c.voice.worker)
-                self.assertTrue(self.spoken("再给我五分钟吧")["ok"])
-                self.assertFalse(self.spoken("别取消提醒")["ok"])
-                self.assertIsNotNone(self.c.session.due)
-                self.assertTrue(self.spoken("我我在思考")["ok"])
-                self.assertEqual(self.listener.starts, 3)
-                self.assertEqual(self.listener.cancels, 0)
-                self.assertIs(self.c.voice.worker, self.listener)
-                self.assertFalse(self.state["voice"]["recording"])
-                self.do(command, **(dict(demo=True, confirmed=True) if command == "switch" else {}))
-                self.assertEqual(self.listener.cancels, 1)
-                self.assertIsNone(self.c.voice.worker)
-
-    def test_voice_l3_ack_interrupt_and_task_reset(self):
-        self.start()
-        self.do("voice_on", confirmed=True)
-        self.do("phone_start")
-        self.elapse(5)
-        self.view()
-        self.elapse(5)
-        self.assertEqual(self.state["level"], 2)
-        self.view()
-        self.elapse(5)
-        self.assertEqual(self.speaker.lines, [])
-        self.assertEqual(self.state["partner"]["phase"], "preview")
-        self.view()
-        self.elapse(1)
-        self.assertEqual(len(self.speaker.lines), 1)
-        self.speaker.events.append("started")
-        self.elapse(.1)
-        self.assertEqual(self.state["level"], 3)
-        self.assertEqual(json.loads(self.b.latest.history)["rows"][0]["level"], 3)
-        self.assertEqual(self.state["summary"]["voice_count"], 1)
-        self.do("listen_start")
-        self.assertEqual(self.speaker.stops, 1)
-        self.do("stop")
-        self.assertEqual(self.listener.cancels, 1)
-        self.assertFalse(self.state["voice"]["enabled"])
-        self.assertEqual(self.state["summary"]["voice_count"], 1)
-        self.start()
-        self.assertEqual(self.state["summary"]["voice_count"], 0)
-        self.assertIsNone(self.c.voice.owner)
-        self.assertFalse(self.c.voice.enabled or self.c.voice.speaker or self.c.voice.listener)
+                self.do("say", text="不要取消提醒")
+            self.assertEqual(self.c.session.due, due)
+            self.do("say", text="取消")
+            self.assertIsNone(self.c.session.due)
+            self.do("say", text="我我在思考")
+        self.assertTrue(self.state["protected"])
+        self.assertIsNone(self.b.call)
+        self.assertFalse(self.feeds)
 
     def test_camera_preview_to_dock_and_fresh_hold_with_synthetic_frames(self):
         self.start()
@@ -337,111 +159,6 @@ class ControllerTests(unittest.TestCase):
                 self.assertEqual(self.b.call.reason, "phone_question")
                 self.assertEqual(self.state["partner"]["id"], self.b.call.id)
             self.assertEqual(self.state["summary"]["voice_count"], 0)
-
-    def test_one_grip_text_consent_with_software_feed_and_worker(self):
-        seen, release = [], threading.Event()
-        self.addCleanup(release.set)
-
-        def review(req, stop):
-            seen.append(req)
-            release.wait(2)
-            return dict(event_id=req.event_id, evidence=[req.event_id], action="wait",
-                        message="不会展示模型原文", needs_confirmation=False)
-
-        self.start()
-        self.do("camera_on")
-        args = dict(agreement="临时约定内容", scope="报告", feed=self.dev["feed"],
-                    access=self.state["accessVersion"], confirmed=True)
-        with self.assertRaises(Conflict):
-            self.do("model_once", **args)
-        self.c.models.provider = ModelProvider(review)
-        for change in (dict(confirmed=False), dict(feed="old"), dict(scope="阅读"), dict(access=9),
-                       dict(agreement="本次别打扰"), dict(agreement="我在查资料")):
-            with self.assertRaises(ValueError):
-                self.do("model_once", **(args | change))
-        self.do("model_once", **args)
-        self.assertTrue(self.state["model"]["phoneArmed"])
-        self.assertFalse(seen)
-        with self.assertRaises(Conflict):
-            self.do("model_once", **args)
-        hold = dict(phone=Box(.3, .2, .12, .24), hands=1, contact=True, upright=True)
-        for i in range(45):
-            if not i % 8:
-                self.view()
-            self.frame(**hold)
-        self.assertTrue(self.state["model"]["pending"])
-        self.assertIsNone(self.state["prompt"])
-        version = self.state["version"]
-        release.set()
-        self.c.models.worker.join(1)
-        self.c.tick(self.now)
-        self.assertEqual(len(seen), 1)
-        self.assertIsNone(seen[0].crop)
-        self.assertEqual(seen[0].context.task, "报告任务")
-        self.assertEqual(seen[0].context.agreement, args["agreement"])
-        self.assertFalse(self.state["model"]["phoneArmed"])
-        self.assertGreater(self.state["version"], version)
-        self.assertIsNone(self.state["prompt"])
-        self.assertEqual(self.state["summary"]["model_calls"], 0)
-        row = self.state["recent"][0]
-        self.assertEqual(row["reason"], "phone_model_wait")
-        self.assertEqual(row["review"]["final"], "wait")
-        self.assertTrue(row["review"]["simulated"])
-        for text in (args["agreement"], "不会展示模型原文"):
-            self.assertNotIn(text.encode(), self.b.latest.state+self.b.latest.history+self.b.latest.book)
-        for _ in range(6):
-            self.frame(**hold)
-        self.assertEqual(len(seen), 1)
-        self.assertIsNone(self.state["prompt"])
-
-    def test_grant_lost_on_stop_pause_and_explicit_revoke(self):
-        self.c.models.provider = ModelProvider(lambda *_: self.fail("unexpected request"))
-        self.start()
-        self.do("camera_on")
-        for command in ("model_off", "pause", "stop_inputs"):
-            self.do("model_once", agreement="临时说明", confirmed=True, scope="报告",
-                    feed=self.dev["feed"], access=self.state["accessVersion"])
-            self.assertTrue(self.state["model"]["phoneArmed"])
-            self.do(command)
-            self.assertFalse(self.state["model"]["authorized"])
-            self.assertFalse(self.state["model"]["phoneArmed"])
-            if command == "pause":
-                self.assertTrue(self.feeds[-1].closed)
-                self.do("resume")
-                self.do("camera_on")
-        self.assertTrue(self.feeds[-1].closed)
-
-    def test_first_missing_frame_or_queued_revocation_beats_returning_ask(self):
-        def review(req, stop):
-            return dict(event_id=req.event_id, evidence=[req.event_id], action="ask",
-                        message="询问", needs_confirmation=True)
-        self.c.models.provider = ModelProvider(review)
-        for reason in ("missing", "revoke", "stale"):
-            with self.subTest(reason=reason):
-                self.start()
-                self.do("camera_on")
-                self.do("model_once", agreement="这次照常提醒", confirmed=True, scope="报告",
-                        feed=self.dev["feed"], access=self.state["accessVersion"])
-                for i in range(41):
-                    if not i % 8:
-                        self.view()
-                    self.frame(phone=Box(.3, .2, .12, .24), hands=1, contact=True, upright=True)
-                job = self.c.models.active
-                self.assertIsNotNone(job)
-                self.c.models.worker.join(1)
-                if reason == "missing":
-                    self.frame()
-                elif reason == "stale":
-                    self.elapse(1.5)
-                else:
-                    self.b.send(self.data("model_off"), wait=False)
-                    self.c.tick(self.now)
-                    self.c.handle(self.b.take())
-                self.assertFalse(self.c.session.prompts)
-                self.assertFalse(self.c.models.active)
-                self.assertEqual(self.c.models.records[job.ticket.event]["status"],
-                                 "cancelled" if reason == "revoke" else "evidence_changed")
-                self.do("stop")
 
     def start(self, allow=False):
         self.do("start", task="虚构实验", scope="报告", allow=allow)
@@ -603,22 +320,6 @@ class ControllerTests(unittest.TestCase):
                 self.do("say",text=text)
         self.assertEqual(list(self.root.iterdir()), [])
 
-    def test_t08_fake_ticket_invalidated_by_web_actions(self):
-        self.demo()
-        for op in ("pause", "cancel", "dnd_on", "switch", "rest", "auth", "offline", "reset"):
-            if not self.c.demo:
-                self.demo()
-            self.c.session.book.close()
-            s, ticket, payload = candidate()
-            self.c.session = s
-            if op in ("auth", "offline"):
-                s.review.configure(authorized=op != "auth", connected=op != "offline")
-            else:
-                self.do(op, confirmed=True, demo=False)
-            self.assertIsNone(s.finish_review(ticket, payload))
-            self.assertIsNone(s.finish_review(ticket, payload))
-            self.assertEqual(s.summary()["model_calls"], 0)
-
     def test_replay_story_auto_and_pause(self):
         self.demo()
         self.do("load_book")
@@ -670,7 +371,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_model_and_board_projection_require_actual_sources(self):
         self.start()
-        self.assertFalse(self.state["model"]["configured"])
+        self.assertEqual(self.state["model"], {"visionEnabled": False, "visionPending": False})
         self.assertFalse(self.state["boardConnected"])
         self.assertEqual(self.state["summary"]["model_calls"], 0)
         self.c.board_link = SimpleNamespace(connected=True)
@@ -794,6 +495,41 @@ class ControllerTests(unittest.TestCase):
         self.assertAlmostEqual(self.frame()["dock"][0], .36)
         self.do("cal_reset")
         self.assertFalse(any(self.dev["calibrated"]))
+
+    def test_public_sample_tiny_ort_regression(self):
+        """Pinned public file, real inference, simulated display acknowledgements."""
+        from adapters.camera import capture, preview_png
+        from adapters.vision import Vision, fit_bgr
+
+        self.view(screen="sample")
+        self.do("sample_start")
+        packets = self.feeds[-1].packets
+        with Vision() as model, capture(model.cv, "sample") as video:
+            fps = video.get(model.cv.CAP_PROP_FPS)
+            index = 0
+            for n in range(45):
+                target = round(n*fps/4)
+                while index < target:
+                    self.assertTrue(video.grab())
+                    index += 1
+                ok, pixels = video.read()
+                self.assertTrue(ok)
+                index += 1
+                pixels = fit_bgr(model.cv, pixels)
+                packets.append(Packet(self.now+.25, model.analyze(pixels), 0, 4.,
+                                      preview_png(model.cv, pixels), target/fps))
+                self.view(screen="sample")
+                self.elapse(.25)
+                frame = self.dev["preview"]
+                self.c.command(dict(op="rendered", tab=self.tab, n=frame["n"], index=n+1,
+                                    pts=target/fps, key=self.b.latest.frame_key))
+        packets.append(None)
+        self.elapse(.25)
+        sample = self.dev["sample"]
+        self.assertEqual((sample["status"], sample["rendered"]), ("complete", 45))
+        self.assertEqual(sample["counts"], [28, 15, 2, 0])
+        self.assertEqual(sample["longest"], 3.5)
+        self.assertFalse(self.state["recent"])
 
     def test_sample_ack_order_timeout_and_no_daily_event(self):
         self.view(screen="sample")

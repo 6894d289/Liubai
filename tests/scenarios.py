@@ -1,18 +1,12 @@
-"""Deterministic policy acceptance cases. No hardware, credentials, user DB or network."""
-from __future__ import annotations
-import argparse
+"""Local regression scenarios shared by policy and board compatibility tests."""
 import json
 from pathlib import Path
 import tempfile
 
 from adapters.replay import dispatch, STORY, STEP, TASK
-from adapters.sources import REPLAY, BOARD_SIM
-from adapters.minicpm import Suggestion
-from adapters.proactive import intervention_allowed, projection
-from coach import VERSION
+from adapters.sources import BOARD_SIM
 from coach.notebook import Notebook
 from coach.session import Session
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,21 +20,6 @@ def simulated(permit=False):
     s = Session(Notebook(), simulated=True)
     s.start(TASK,allow_once=permit)
     return s
-
-
-def candidate():
-    s = simulated()
-    s.review.configure(authorized=True,connected=True)
-    s.advance(3)
-    s.observe(REPLAY.make(s,"eyes_closed",duration=2))
-    s.advance(25)
-    ev = REPLAY.make(s,"nod",duration=2,signals=("change","pause"))
-    s.observe(ev)
-    ticket = s.begin_review(ev.event_id)
-    require(ticket is not None, "T08 必须实际存在一个在途模拟请求")
-    answer = dict(event_id=ev.event_id, action="offer_bookmark", evidence=[ev.event_id],
-                  message="需要保存吗？", needs_confirmation=True)
-    return s, ticket, answer
 
 
 def run_cases():
@@ -115,35 +94,6 @@ def run_cases():
             n.close()
             record(key,"同一句“还差一点”",s,0,detail+"，明确五分钟均优先",rows)
 
-    for key, name in enumerate(["正常模拟响应","暂停","撤权","断网","超时","结束","勿扰","任务变化","取消","遮挡","休息","无证据"],1):
-        s,ticket,payload = candidate()
-        before = [e.export(True) for e in s.entries]
-        if name=="暂停": s.command("pause")
-        if name=="撤权": s.review.configure(authorized=False,connected=True)
-        if name=="断网": s.review.configure(authorized=True,connected=False)
-        if name=="超时": s.advance(8)
-        if name=="结束": s.command("stop")
-        if name=="勿扰": s.command("dnd_on")
-        if name=="任务变化": s.start("另一个模拟任务",allow_once=False)
-        if name=="取消": s.command("cancel")
-        if name=="遮挡": s.observe(REPLAY.make(s,"unknown",quality="covered"))
-        if name=="休息": s.command("rest")
-        if name=="无证据": payload["evidence"]=["unrelated"]
-        response = s.finish_review(ticket,payload)
-        audit = s.last_review
-        require((response is not None)==(key==1), "T08 "+name)
-        require(s.finish_review(ticket,payload) is None,"T08 重放生效")
-        if name in ("暂停","结束","休息"):
-            require(s.observe(REPLAY.make(s,"reading")) is None, "T08 暂停后仍处理")
-        if name in ("撤权","断网","暂停","结束","休息","勿扰"):
-            require(s.begin_review(ticket.event) is None, "T08 产生新请求")
-        traces = ([*before] if name=="任务变化" else [])+[e.export(True) for e in s.entries]
-        record(f"T08-{key:02}","在途假响应 · "+name,s,1 if key==1 else 0,
-               "正常对照生效一次，重复无效" if key==1 else "响应被丢弃，重放无效", traces)
-        findings[-1]["mock"] = {"ticket_event": ticket.event, "case":name, "accepted": response is not None,
-                                "real_requests":0,"repeat_accepted":False,"decision":audit.as_dict()}
-        s.book.close()
-
     s = simulated()
     s.advance(12)
     ev = BOARD_SIM.make(s,"phone_held",duration=12,signals=("hand",),event_id="fixture-board-1")
@@ -168,33 +118,6 @@ def run_cases():
                "第 300 秒未回访"+("，第 540 秒仅回访一次" if expected else "，第 700 秒仍无提醒"))
         s.book.close()
 
-    # ProactiveAgent event schema. Distinguish proposed wait, veto, and no answer.
-    for tag,kind in [("wait","model_wait"),("timeout","timeout")]:
-        s,ticket,payload=candidate()
-        original=s.entries[-1]
-        if tag=="timeout":
-            s.advance(8)
-        payload.update(action="wait",needs_confirmation=False,message="等待")
-        s.finish_review(ticket,payload)
-        require(s.last_review.outcome==kind,tag)
-        row=projection(original,s.last_review)
-        require(row["agent_response"]==([] if tag=="wait" else None),"静默与超时混同")
-        record("T08-"+tag,"模拟复核 · "+("主动等待" if tag=="wait" else "无可用结果"),
-               s,0,"最终都安静，模型响应来源分列")
-        findings[-1]["projection"]=row
-        s.book.close()
-    s=simulated(True)
-    s.advance(12)
-    e=REPLAY.make(s,"phone_held",duration=12,signals=("hand",))
-    local=s.observe(e)
-    fake=Suggestion(e.event_id,"ask",(e.event_id,),"询问",True)
-    audit=intervention_allowed(e.event_id,fake,denied_by=local.decision.reason)
-    require(s.begin_review(e.event_id) is None and audit.outcome=="local_veto" and
-            audit.reason=="phone_allowed" and audit.final=="silent","手机许可未拦截询问")
-    record("T03-veto","许可有效时注入错误的询问建议",s,0,"规则在执行前阻止，不把静默归功于模型")
-    findings[-1]["projection"]=projection(local,audit)
-    s.book.close()
-
     # KnowU-Bench's post-rejection distinction: one rejection is not forgetting.
     s=simulated()
     s.command("preference_on")
@@ -207,27 +130,6 @@ def run_cases():
     require(s.command("almost",event_id="turn-02").decision.action=="offer_bookmark","错误遗忘")
     rows.extend(t.export(True) for t in s.entries)
     record("T07-decline","这次不用，随后收到同一事件",s,0,"不追问、不保存，下次报告仍先询问进度",rows)
-    s.book.close()
-
-    # Memora-inspired invalidation: check outstanding requests, projected context and action.
-    s,ticket,reply=candidate()
-    # Recreate the pending review after the preference was confirmed.
-    s.command("preference_on")
-    s.advance(5)
-    fresh=REPLAY.make(s,"nod",duration=3,signals=("pause","change"))
-    s.observe(fresh)
-    ticket=s.begin_review(fresh.event_id)
-    require(ticket is not None,"缺少带偏好的在途请求")
-    reply.update(event_id=fresh.event_id,evidence=[fresh.event_id])
-    before=s.review_context()
-    s.command("preference_off")
-    require(s.review.pending is None and s.due is None and s.finish_review(ticket,reply) is None,
-            "删除后执行迟到结果")
-    require(before["preference_codes"] and not s.review_context()["preference_codes"],"删除后仍被引用")
-    require(s.command("almost").decision.action=="confirm_delay","未恢复默认动作")
-    record("T07-forget","删除偏好后重放旧响应",s,0,"清除在途请求，投影无旧偏好，动作恢复默认")
-    findings[-1]["context_before"]=before
-    findings[-1]["context_after"]=s.review_context()
     s.book.close()
 
     for k,kind in [("outage","disconnect"),("put-down","phone_down")]:
@@ -252,24 +154,6 @@ def run_cases():
         out=dispatch(s,step)
         require(out and out.decision.reason==step[-1],"演示步骤不一致 "+title)
     require(s.card.detail==STEP and s.due is None,"演示未恢复")
-    record("DEMO","桌面窗口默认引导演示",s,2,"12 步，取消后无补发，回到已保存步骤")
+    record("DEMO","工作台默认引导演示",s,2,"12 步，取消后无补发，回到已保存步骤")
     s.book.close()
     return findings
-
-
-def main():
-    cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--out",type=Path)
-    args=cli.parse_args()
-    rows=run_cases()
-    print(f"模拟验证通过 {len(rows)}/{len(rows)} · 仅本地规则与假响应 · 模型请求 0")
-    for r in rows:
-        print(f'{r["id"]:9} {r["title"]} · 屏幕询问 {r["actual"]}/{r["expected"]} · {r["detail"]}')
-    if args.out:
-        args.out.parent.mkdir(parents=True,exist_ok=True)
-        args.out.write_text(json.dumps(dict(version=VERSION,simulated=True,cases=rows),
-                              ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-
-
-if __name__ == "__main__":
-    main()

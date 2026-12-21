@@ -1,7 +1,6 @@
 """Loopback protocol, single-instance handshake and backpressure tests."""
 import contextlib
 import io
-import json
 from pathlib import Path
 import socket
 import tempfile
@@ -131,24 +130,19 @@ class TransportTests(unittest.TestCase):
             sock.settimeout(.5)
             self.assertNotEqual(sock.connect_ex(("127.0.0.1", app.port)), 0)
 
-    def test_d5_owner_opt_in_does_not_grant_a_review_or_start_inputs(self):
-        from unittest.mock import Mock, patch
-        profile, runtime = self.path/"d5-launch", self.path/"d5-instance"
-        provider = Mock(ready=True)
-        provider.check_model.return_value = {"available": True}
+    def test_launch_defaults_to_offline_with_no_sensor_or_vision_grant(self):
+        from unittest.mock import patch
+        profile, runtime = self.path/"launch", self.path/"instance"
         def browse(url):
             client = Client(url)
             state = client.login()
-            self.assertTrue(state["model"]["phoneEnabled"])
-            self.assertFalse(state["model"]["authorized"] or state["model"]["pending"])
+            self.assertFalse(state["model"]["visionEnabled"] or state["model"]["visionPending"])
             self.assertFalse(state["devices"]["mode"] or state["devices"]["windows"])
             self.assertEqual(state["summary"]["model_calls"], 0)
             client.command(state, "exit")
         with (patch("app.web.inputs.web_feed", disabled), patch("app.sensors.WindowsProbe", disabled),
               contextlib.redirect_stdout(io.StringIO())):
-            launch("", profile, runtime, browse, map_client=provider)
-        provider.check_model.assert_called_once_with()
-        provider.assert_not_called()
+            launch("", profile, runtime, browse)
         self.assertFalse(profile.exists())
 
     def test_launcher_reopens_primary_without_switching_mode(self):

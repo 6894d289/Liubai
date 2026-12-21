@@ -69,33 +69,27 @@ class _YoloX:
 
     Adapted from OpenCV Zoo object_detection_yolox/{demo,yolox}.py (Apache-2.0).
     https://github.com/opencv/opencv_zoo/tree/main/models/object_detection_yolox
-    Nano and Tiny share the input size and class-wise NMSBoxes, returning pixel xywh.
+    OpenCV provides preprocessing and class-wise NMS only. Inference runs on ORT CPU.
     """
     size = 416
     classes = {0: "person", 67: "cell phone", 73: "book"}
 
-    def __init__(self, cv, path, *, use_ort=False):
+    def __init__(self, cv, path):
         import numpy as np
 
         self.cv, self.np = cv, np
-        self.session = None
-        if use_ort:
-            import onnxruntime as ort
+        import onnxruntime as ort
 
-            ort.disable_telemetry_events()
-            options = ort.SessionOptions()
-            options.intra_op_num_threads = 4
-            options.inter_op_num_threads = 1
-            options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
-            options.add_session_config_entry("session.inter_op.allow_spinning", "0")
-            self.session = ort.InferenceSession(str(path), sess_options=options,
-                                                providers=["CPUExecutionProvider"])
-            self.input_name = self.session.get_inputs()[0].name
-        else:
-            self.net = cv.dnn.readNetFromONNX(str(path))
-            self.net.setPreferableBackend(cv.dnn.DNN_BACKEND_OPENCV)
-            self.net.setPreferableTarget(cv.dnn.DNN_TARGET_CPU)
+        ort.disable_telemetry_events()
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 4
+        options.inter_op_num_threads = 1
+        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        options.add_session_config_entry("session.inter_op.allow_spinning", "0")
+        self.session = ort.InferenceSession(str(path), sess_options=options,
+                                            providers=["CPUExecutionProvider"])
+        self.input_name = self.session.get_inputs()[0].name
         grids, strides = [], []
         for stride in (8, 16, 32):
             axis = np.arange(self.size // stride, dtype=np.float32)
@@ -110,10 +104,7 @@ class _YoloX:
             raise ValueError("YOLOX 输出格式不匹配")
 
     def _forward(self, blob):
-        if self.session is not None:
-            return self.session.run(None, {self.input_name: blob})[0]
-        self.net.setInput(blob)
-        return self.net.forward()
+        return self.session.run(None, {self.input_name: blob})[0]
 
     def detect(self, rgb):
         cv = self.cv
@@ -163,16 +154,15 @@ class _YoloX:
 class Vision:
     """CPU only. Tasks execute sequentially on the same frame to avoid stale associations."""
 
-    def __init__(self, *, detector=None):
-        self.detector = vision_assets.check(detector=detector)
-        self.detector_label = vision_assets.LABELS[self.detector]
+    def __init__(self):
+        self.detector = vision_assets.check()
+        self.detector_label = vision_assets.LABEL
         import cv2
         import mediapipe as mp
         from mediapipe.tasks.python import vision as tasks
 
         self.cv, self.mp = cv2, mp
-        # Bound the DNN CPU pool in the vision process. Leave the baseline unchanged.
-        cv2.setNumThreads(4 if self.detector in (vision_assets.NANO, vision_assets.TINY) else 1)
+        cv2.setNumThreads(1)
         self.stack = ExitStack()
 
         def asset(name):
@@ -183,14 +173,7 @@ class Vision:
             self.face = self.stack.enter_context(tasks.FaceLandmarker.create_from_options(
                 tasks.FaceLandmarkerOptions(asset("face_landmarker.task"), num_faces=2,
                     output_face_blendshapes=True, output_facial_transformation_matrixes=True)))
-            filename = vision_assets.DETECTORS[self.detector]
-            if self.detector != vision_assets.BASELINE:
-                self.objects = _YoloX(cv2, vision_assets.DIR / filename,
-                                      use_ort=self.detector == vision_assets.TINY_ORT)
-            else:
-                self.objects = self.stack.enter_context(tasks.ObjectDetector.create_from_options(
-                    tasks.ObjectDetectorOptions(asset(filename), max_results=12,
-                        score_threshold=.26, category_allowlist=["person", "cell phone", "book"])))
+            self.objects = _YoloX(cv2, vision_assets.DIR / vision_assets.WEIGHTS)
             self.hands = self.stack.enter_context(tasks.HandLandmarker.create_from_options(
                 tasks.HandLandmarkerOptions(asset("hand_landmarker.task"), num_hands=2,
                                              min_hand_detection_confidence=.35)))
@@ -209,12 +192,7 @@ class Vision:
         self.close()
 
     def _detections(self, image):
-        if self.detector != vision_assets.BASELINE:
-            yield from self.objects.detect(image.numpy_view())
-        else:
-            for det in self.objects.detect(image).detections:
-                c, b = det.categories[0], det.bounding_box
-                yield c.category_name, c.score, b.origin_x, b.origin_y, b.width, b.height
+        return self.objects.detect(image.numpy_view())
 
     def _near_hands(self, image, hands):
         """One extra square view only. Return boxes in full-frame coordinates."""
