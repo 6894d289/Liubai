@@ -1,2 +1,3 @@
 @echo off
-call "%~dp0start.cmd" --auto
+call "%~dp0web.cmd" --auto
+exit /b %errorlevel%

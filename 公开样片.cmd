@@ -1,2 +1,3 @@
 @echo off
-call "%~dp0start.cmd" --sample
+call "%~dp0web.cmd" --sample
+exit /b %errorlevel%

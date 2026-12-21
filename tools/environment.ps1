@@ -19,21 +19,17 @@ function Get-ResourceSnapshot {
         }
     }
     $pyProbe = @'
-import json, platform, sqlite3, struct, tkinter
-root=tkinter.Tk()
-root.withdraw()
-root.update()
+import ctypes, json, platform, sqlite3, struct
+metric = ctypes.windll.user32.GetSystemMetrics
 print(json.dumps(dict(version=platform.python_version(),bits=struct.calcsize("P")*8,
-    sqlite=sqlite3.sqlite_version, tk=root.tk.call("info","patchlevel"),
-    desktop=[root.winfo_screenwidth(),root.winfo_screenheight()])))
-root.destroy()
+    sqlite=sqlite3.sqlite_version, desktop=[metric(0),metric(1)])))
 '@
     if (Test-Path -LiteralPath '.\.venv\Scripts\python.exe') {
         $python = $pyProbe | & .\.venv\Scripts\python.exe -X utf8 -
     } else {
         $python = $pyProbe | & py -3 -X utf8 -
     }
-    if ($LASTEXITCODE -ne 0) {throw "Python/Tk unavailable"}
+    if ($LASTEXITCODE -ne 0) {throw "Python unavailable"}
     [ordered]@{
         local_time = Get-Date -Format o
         windows = $os.Caption
